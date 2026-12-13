@@ -42,7 +42,13 @@ const finishSortSql = sql`CASE ${wishlist_printings.finish}
   ELSE 5
 END`;
 
-function buildWhere(params: GetWishlistParams) {
+/** Shared with the CSV export, so an export gives the same rows that the list shows. */
+export function buildWishlistWhere(
+  params: Pick<
+    GetWishlistParams,
+    'userId' | 'filterSearch' | 'filterSet' | 'filterRarity' | 'filterFinish'
+  >,
+) {
   const conditions = [eq(wishlist_printings.user_id, params.userId)];
 
   if (params.filterSearch?.trim()) {
@@ -93,7 +99,7 @@ export async function getWishlist(params: GetWishlistParams): Promise<GetWishlis
   const sortDesc = params.sortDesc ?? 'asc';
   const pageSize = params.pageSize ?? WISHLIST_PAGE_SIZE;
   const offset = (page - 1) * pageSize;
-  const where = buildWhere(params);
+  const where = buildWishlistWhere(params);
 
   const [aggregate] = await db
     .select({

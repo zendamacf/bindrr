@@ -22,6 +22,7 @@ import { useState } from 'react';
 import { AddCardPanel } from '@/components/Collection/AddCardPanel';
 import { BinderGrid, BinderPocket } from '@/components/Collection/BinderPocket';
 import { COLLECTION_EDIT_OVERLAY_Z_INDEX } from '@/components/Collection/collectionEditZIndex';
+import { ExportCsvMenu } from '@/components/Collection/ExportCsvMenu';
 import { LanguageBadge } from '@/components/Collection/LanguageBadge';
 import classes from '@/components/Collection/Listing.module.css';
 import { ListingControls } from '@/components/Collection/ListingControls';
@@ -30,6 +31,7 @@ import { RaritySwatch } from '@/components/Collection/RaritySwatch';
 import { SetSymbol } from '@/components/Collection/SetSymbol';
 import { SortableTh } from '@/components/Collection/SortableTh';
 import { useListingView } from '@/components/Collection/useListingView';
+import { umamiEvents } from '@/lib/analytics/umamiEvents';
 import { fetchCardSets } from '@/lib/collection/api';
 import { BINDER_PAGE_SIZE, COLLECTION_PAGE_SIZE } from '@/lib/collection/helpers';
 import { collectionKeys } from '@/lib/collection/query-keys';
@@ -43,6 +45,7 @@ import {
 } from '@/lib/wishlist/finish';
 import { wishlistKeys } from '@/lib/wishlist/query-keys';
 import type { WishlistCard, WishlistSort } from '@/lib/wishlist/types';
+import { apiRoutes } from '@/routes';
 import { formatMoney } from '@/utils/formatMoney';
 import { WishlistAnyPrintings } from './WishlistAnyPrintings';
 import { WishlistCardRow } from './WishlistCardRow';
@@ -146,6 +149,19 @@ export function WishlistView() {
     })) ?? [];
 
   const hasFilters = Boolean(debouncedSearch || filterSet || filterRarity || filterFinish);
+  const exportMenu = (
+    <ExportCsvMenu
+      path={apiRoutes.wishlistExport}
+      filters={{
+        filter_search: debouncedSearch,
+        filter_set: filterSet,
+        filter_rarity: filterRarity,
+        filter_finish: filterFinish,
+      }}
+      umamiEvent={umamiEvents.wishlistExport}
+      testId="wishlist-export-csv"
+    />
+  );
   const clearFilters = () => {
     setSearch('');
     setFilterSet(null);
@@ -270,14 +286,17 @@ export function WishlistView() {
 
       <Stack mb="xs" gap="xs" hiddenFrom="sm">
         {filterFields}
-        <Button
-          fullWidth
-          leftSection={<PlusIcon size={16} />}
-          onClick={() => setAdding(true)}
-          data-testid="wishlist-add-cards"
-        >
-          Add to wishlist
-        </Button>
+        <Group gap="xs" wrap="nowrap">
+          {exportMenu}
+          <Button
+            style={{ flex: 1 }}
+            leftSection={<PlusIcon size={16} />}
+            onClick={() => setAdding(true)}
+            data-testid="wishlist-add-cards"
+          >
+            Add to wishlist
+          </Button>
+        </Group>
       </Stack>
 
       <Group
@@ -294,6 +313,7 @@ export function WishlistView() {
         </Group>
 
         <Group gap="xs" className={classes.toolbarActions}>
+          {exportMenu}
           <Button
             leftSection={<PlusIcon size={16} />}
             onClick={() => setAdding(true)}

@@ -29,8 +29,10 @@ export const apiRoutes = {
   collectionImport: '/api/collection/import',
   collectionImportPreview: '/api/collection/import/preview',
   collectionActivity: '/api/collection/activity',
+  collectionExport: '/api/collection/export',
   wishlist: '/api/wishlist',
   wishlistAdd: '/api/wishlist/add',
+  wishlistExport: '/api/wishlist/export',
   wishlistAny: '/api/wishlist/any',
   wishlistAnyItem: (id: number | string) => `/api/wishlist/any/${id}`,
   wishlistAnyPrintings: (id: number | string) => `/api/wishlist/any/${id}/printings`,
@@ -52,4 +54,15 @@ export function collectionApiUrl(searchParams?: URLSearchParams): string {
   const base = apiRoutes.collection;
   if (!searchParams || searchParams.size === 0) return base;
   return `${base}?${searchParams.toString()}`;
+}
+
+export function exportApiUrl(
+  path: typeof apiRoutes.collectionExport | typeof apiRoutes.wishlistExport,
+  filters: Record<string, string | null | undefined> = {},
+): string {
+  const searchParams = new URLSearchParams();
+  for (const [key, value] of Object.entries(filters)) {
+    if (value) searchParams.set(key, value);
+  }
+  return searchParams.size === 0 ? path : `${path}?${searchParams.toString()}`;
 }

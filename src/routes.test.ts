@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { apiRoutes, collectionApiUrl, routeMap, routes } from './routes';
+import { apiRoutes, collectionApiUrl, exportApiUrl, routeMap, routes } from './routes';
 
 describe('routes', () => {
   it('exposes a map of page and API paths', () => {
@@ -20,8 +20,10 @@ describe('routes', () => {
       collectionAdd: '/api/collection/add',
       collectionActivity: '/api/collection/activity',
       collectionSets: '/api/collection/sets',
+      collectionExport: '/api/collection/export',
       wishlist: '/api/wishlist',
       wishlistAdd: '/api/wishlist/add',
+      wishlistExport: '/api/wishlist/export',
       cronUpdateRates: '/api/cron/update-rates',
       cronSyncPrices: '/api/cron/sync-prices',
     });
@@ -41,5 +43,17 @@ describe('routes', () => {
     const params = new URLSearchParams({ page: '2', sort: 'name' });
     expect(collectionApiUrl(params)).toBe('/api/collection?page=2&sort=name');
     expect(collectionApiUrl()).toBe('/api/collection');
+  });
+
+  it('builds CSV export URLs and leaves out empty filters', () => {
+    expect(exportApiUrl(apiRoutes.collectionExport)).toBe('/api/collection/export');
+    expect(
+      exportApiUrl(apiRoutes.wishlistExport, {
+        filter_search: 'bolt',
+        filter_set: null,
+        filter_rarity: undefined,
+        filter_finish: '',
+      }),
+    ).toBe('/api/wishlist/export?filter_search=bolt');
   });
 });

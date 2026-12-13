@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { apiInternalErrorResponse } from '@/lib/api/errors';
+import { parseSetId } from '@/lib/api/listFilters';
 import { rateLimitForRequest } from '@/lib/api/rateLimitSession';
 import { parsePageSize } from '@/lib/collection/helpers';
 import type { SortDirection } from '@/lib/collection/types';
@@ -22,12 +23,6 @@ function parseSort(value: string | null): WishlistSort | undefined {
 
 function parseSortDesc(value: string | null): SortDirection | undefined {
   return value === 'asc' || value === 'desc' ? value : undefined;
-}
-
-function parseSetId(value: string | null): number | undefined {
-  if (!value) return undefined;
-  const id = Number.parseInt(value, 10);
-  return Number.isFinite(id) ? id : undefined;
 }
 
 export async function GET(request: Request) {

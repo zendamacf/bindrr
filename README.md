@@ -12,6 +12,7 @@ Track your Magic: The Gathering collection with live Scryfall prices, multi-curr
 - Email/password login (self-hosted; no public sign-up UI)
 - Search Scryfall to add printings with nonfoil / foil / etched finishes
 - Import many cards from a CSV file, with a preview before you confirm ([format](docs/csv-import.md))
+- Export your collection or wishlist to a CSV file, with all cards or only the cards that match the filters
 - Sort, filter, and paginate your collection
 - Keep a separate wishlist of cards that you want but do not own, with a quantity and a finish (or any finish), and move cards to your collection when you get them
 - Preferred display currency with OpenExchangeRates-backed conversion
@@ -24,7 +25,7 @@ Track your Magic: The Gathering collection with live Scryfall prices, multi-curr
 | --- | --- |
 | Architecture & data flow | [docs/architecture.md](docs/architecture.md) |
 | Self-hosting, backups, upgrades | [docs/operations.md](docs/operations.md) |
-| CSV import format | [docs/csv-import.md](docs/csv-import.md) |
+| CSV import and export format | [docs/csv-import.md](docs/csv-import.md) |
 | Local dev & testing | [docs/development.md](docs/development.md) |
 | Contributing & releases | [docs/contributing.md](docs/contributing.md) |
 

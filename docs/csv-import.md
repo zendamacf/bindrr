@@ -1,8 +1,10 @@
-# CSV import
+# CSV import and export
 
-You can add many cards to your collection at one time with a CSV file. Use **Import CSV** in the collection view.
+## Import
 
-## File format
+You can add many cards to your collection at one time with a CSV file. Open the account menu (your initials at the top right) and select **Import CSV**.
+
+### File format
 
 The first line of the file must be a header. The order of the columns is not important. Names of columns are not case sensitive.
 
@@ -29,12 +31,12 @@ lea,232,1,en,nonfoil
 neo,1,2,ja,foil
 ```
 
-## Limits
+### Limits
 
 - The file can have 5,000 rows at most.
 - The file can be 5 MB at most.
 
-## How the import works
+### How the import works
 
 1. The app reads the file and checks each row.
 2. The app finds each printing. It looks in its own database first. Then it asks Scryfall for the printings that it does not have. A progress bar shows this work.
@@ -45,6 +47,44 @@ If two rows in the file point to the same printing and finish, the app adds thei
 
 A row with an error does not stop the import. The app skips the row and shows the line number and the reason in the preview and in the summary.
 
-## Importing the same file again
+### Importing the same file again
 
 The import **adds** to the quantities in your collection. It does not set them. If you import the same file two times, the quantities go up two times.
+
+## Export
+
+You can download your collection or your wishlist as a CSV file. Select the download icon next to the filters in the collection view or in the wishlist view. Then select one of these:
+
+- **Cards that match the filters**. You can select this only when a filter is set.
+- **All cards**.
+
+### File format
+
+The file has a header and the columns `name`, `set`, `collector_number`, `quantity`, `language`, `finish` and `scryfall_id`. These are the same columns as the import columns. The import does not use the `name` column. The file has one row for each printing and finish.
+
+The file is UTF-8 with a byte order mark, so spreadsheet apps show card names correctly. Values that have a comma, a quote or a line break are in quotes.
+
+Example:
+
+```csv
+name,set,collector_number,quantity,language,finish,scryfall_id
+"Borborygmos, Enraged",dgm,123,1,en,nonfoil,5c1d6c3b-0e3a-4b9c-9a51-2c4f2b9a6e10
+Lightning Bolt,lea,161,2,en,foil,0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
+```
+
+### Import a collection export again
+
+You can import a collection export. Know these limits:
+
+- The import **adds** to your quantities. If you import an export into the same collection, the quantities go up. To get the same quantities, import into an empty collection.
+- The export has no row limit, but the import accepts 5,000 rows at most. Divide a larger file into parts before you import it. Keep the header line in each part.
+
+### Wishlist export
+
+A wishlist export uses the same columns, with these differences:
+
+- The `finish` value can be `any`. The import does not accept `any`.
+- An entry for any printing has no `set`, `collector_number`, `language` or `scryfall_id` value.
+- A set filter or a rarity filter does not include the entries for any printing, because these entries have no set.
+
+You cannot import a wishlist export into your collection without changes.
