@@ -29,6 +29,7 @@ import type { ImportPreviewResult, ImportSummaryResult } from '@/lib/collection/
 import { finishLabelForFinish } from '@/lib/collection/finish';
 import { collectionKeys } from '@/lib/collection/query-keys';
 import { scryfallLanguageLabel } from '@/lib/scryfall/languages';
+import { wishlistKeys } from '@/lib/wishlist/query-keys';
 import { COLLECTION_EDIT_OVERLAY_Z_INDEX } from './collectionEditZIndex';
 
 /** The most rows the preview table shows. The import still uses all rows. */
@@ -139,6 +140,9 @@ export function ImportCsvModal({ opened, onClose, isMobile }: ImportCsvModalProp
       updated: result.updated,
     });
     void qc.invalidateQueries({ queryKey: collectionKeys.all });
+    // The modal opens from the account menu on any page, and imported copies change the
+    // owned counts on the wishlist.
+    void qc.invalidateQueries({ queryKey: wishlistKeys.all });
     notifications.show({
       message: `Import finished. ${result.copiesAdded} copies added.`,
       color: 'green',

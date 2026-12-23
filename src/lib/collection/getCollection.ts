@@ -36,7 +36,11 @@ const raritySortSql = sql`CASE ${printings.rarity}
   ELSE 6
 END`;
 
-function buildWhere(userId: number, params: GetCollectionParams) {
+/** Shared with the CSV export, so an export gives the same rows that the list shows. */
+export function buildCollectionWhere(
+  userId: number,
+  params: Pick<GetCollectionParams, 'filterSearch' | 'filterSet' | 'filterRarity'>,
+) {
   const conditions = [eq(collection_printings.user_id, userId)];
 
   if (params.filterSearch?.trim()) {
@@ -86,7 +90,7 @@ export async function getCollection(params: GetCollectionParams): Promise<GetCol
   const sortDesc = params.sortDesc ?? 'asc';
   const pageSize = params.pageSize ?? COLLECTION_PAGE_SIZE;
   const offset = (page - 1) * pageSize;
-  const where = buildWhere(params.userId, params);
+  const where = buildCollectionWhere(params.userId, params);
 
   const [aggregate] = await db
     .select({

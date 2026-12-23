@@ -15,14 +15,15 @@ import {
   TextInput,
 } from '@mantine/core';
 import { useDebouncedValue, useMediaQuery } from '@mantine/hooks';
-import { FileCsvIcon } from '@phosphor-icons/react/FileCsv';
 import { PlusIcon } from '@phosphor-icons/react/Plus';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
+import { umamiEvents } from '@/lib/analytics/umamiEvents';
 import { fetchCardSets, fetchCollection } from '@/lib/collection/api';
 import { adjacentIds, BINDER_PAGE_SIZE, COLLECTION_PAGE_SIZE } from '@/lib/collection/helpers';
 import { collectionKeys } from '@/lib/collection/query-keys';
 import type { CollectionCard, CollectionSort } from '@/lib/collection/types';
+import { apiRoutes } from '@/routes';
 import { formatMoney } from '@/utils/formatMoney';
 import { AddCardPanel } from './AddCardPanel';
 import { BinderGrid, BinderPocket } from './BinderPocket';
@@ -30,8 +31,8 @@ import { CollectionCardRow } from './CollectionCardRow';
 import { CollectionEditOverlay } from './CollectionEditOverlay';
 import { CollectionRow } from './CollectionRow';
 import { COLLECTION_EDIT_OVERLAY_Z_INDEX } from './collectionEditZIndex';
+import { ExportCsvMenu } from './ExportCsvMenu';
 import { FinishLabel } from './FinishLabel';
-import { ImportCsvModal } from './ImportCsvModal';
 import { LanguageBadge } from './LanguageBadge';
 import classes from './Listing.module.css';
 import { ListingControls } from './ListingControls';
@@ -62,7 +63,6 @@ const SORT_OPTIONS: { value: CollectionSort; label: string }[] = [
 
 export function CollectionView() {
   const [adding, setAdding] = useState(false);
-  const [importing, setImporting] = useState(false);
   const [page, setPage] = useState(1);
   const [sort, setSort] = useState<CollectionSort>('name');
   const [sortDesc, setSortDesc] = useState<'asc' | 'desc'>('asc');
@@ -132,6 +132,18 @@ export function CollectionView() {
   const handleEdit = (c: CollectionCard) => setEditingId(c.collectionPrintingId);
 
   const hasFilters = Boolean(debouncedSearch || filterSet || filterRarity);
+  const exportMenu = (
+    <ExportCsvMenu
+      path={apiRoutes.collectionExport}
+      filters={{
+        filter_search: debouncedSearch,
+        filter_set: filterSet,
+        filter_rarity: filterRarity,
+      }}
+      umamiEvent={umamiEvents.collectionExport}
+      testId="collection-export-csv"
+    />
+  );
   const clearFilters = () => {
     setSearch('');
     setFilterSet(null);
@@ -220,12 +232,6 @@ export function CollectionView() {
         </Modal>
       )}
 
-      <ImportCsvModal
-        opened={importing}
-        onClose={() => setImporting(false)}
-        isMobile={!!isMobile}
-      />
-
       <CollectionEditOverlay
         opened={editingId != null}
         onClose={() => setEditingId(null)}
@@ -239,16 +245,10 @@ export function CollectionView() {
 
       <Stack mb="xs" gap="xs" hiddenFrom="sm">
         {filterFields}
-        <Group gap="xs" grow>
+        <Group gap="xs" wrap="nowrap">
+          {exportMenu}
           <Button
-            variant="default"
-            leftSection={<FileCsvIcon size={16} />}
-            onClick={() => setImporting(true)}
-            data-testid="collection-import-csv"
-          >
-            Import CSV
-          </Button>
-          <Button
+            style={{ flex: 1 }}
             leftSection={<PlusIcon size={16} />}
             onClick={() => setAdding(true)}
             data-testid="collection-add-cards"
@@ -272,14 +272,7 @@ export function CollectionView() {
         </Group>
 
         <Group gap="xs" className={classes.toolbarActions}>
-          <Button
-            variant="default"
-            leftSection={<FileCsvIcon size={16} />}
-            onClick={() => setImporting(true)}
-            data-testid="collection-import-csv"
-          >
-            Import CSV
-          </Button>
+          {exportMenu}
           <Button
             leftSection={<PlusIcon size={16} />}
             onClick={() => setAdding(true)}

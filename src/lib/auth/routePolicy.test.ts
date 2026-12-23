@@ -23,11 +23,13 @@ describe('routePolicy', () => {
     expect(pathRequiresSession(apiRoutes.collectionAnalytics)).toBe(true);
     expect(pathRequiresSession(apiRoutes.collectionAdd)).toBe(true);
     expect(pathRequiresSession(apiRoutes.collectionSets)).toBe(true);
+    expect(pathRequiresSession(apiRoutes.collectionExport)).toBe(true);
     expect(pathRequiresSession(apiRoutes.collectionItem(1))).toBe(true);
     expect(pathRequiresSession(apiRoutes.cardSearch)).toBe(true);
     expect(pathRequiresSession(apiRoutes.userPreferences)).toBe(true);
     expect(pathRequiresSession(apiRoutes.wishlist)).toBe(true);
     expect(pathRequiresSession(apiRoutes.wishlistAdd)).toBe(true);
+    expect(pathRequiresSession(apiRoutes.wishlistExport)).toBe(true);
     expect(pathRequiresSession(apiRoutes.wishlistItem(1))).toBe(true);
     expect(pathRequiresSession(apiRoutes.wishlistItemMove(1))).toBe(true);
   });
