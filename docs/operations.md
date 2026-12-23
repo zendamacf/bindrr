@@ -6,17 +6,17 @@ Guide for running Bindrr on a VPS with Docker Compose.
 
 Set these in `.env` next to `docker-compose.yml` (see `.env.example`):
 
-| Variable | Purpose |
-| --- | --- |
-| `DB_PASSWORD` | Postgres password for the `bindrr` user |
-| `AUTH_SECRET` | Session signing (32+ random bytes) |
-| `OPENEXCHANGERATES_APPID` | OpenExchangeRates application id |
-| `CRON_SECRET` | Bearer token for manual `/api/cron/*` HTTP triggers |
-| `APP_IMAGE` | e.g. `ghcr.io/zendamacf/bindrr:v3.0.0` |
-| `PUBLIC_SENTRY_DSN` | Optional error reporting |
-| `PUBLIC_UMAMI_WEBSITE_ID` | Optional Umami website id |
+| Variable                  | Purpose                                                                             |
+| ------------------------- | ----------------------------------------------------------------------------------- |
+| `DB_PASSWORD`             | Postgres password for the `bindrr` user                                             |
+| `AUTH_SECRET`             | Session signing (32+ random bytes)                                                  |
+| `OPENEXCHANGERATES_APPID` | OpenExchangeRates application id                                                    |
+| `CRON_SECRET`             | Bearer token for manual `/api/cron/*` HTTP triggers                                 |
+| `APP_IMAGE`               | e.g. `ghcr.io/zendamacf/bindrr:v3.0.0`                                              |
+| `PUBLIC_SENTRY_DSN`       | Optional error reporting                                                            |
+| `PUBLIC_UMAMI_WEBSITE_ID` | Optional Umami website id                                                           |
 | `PUBLIC_UMAMI_SCRIPT_URL` | Umami `script.js` URL on your instance (e.g. `https://umami.example.com/script.js`) |
-| `APP_PORT` | Host port mapped to the app (default `3000`) |
+| `APP_PORT`                | Host port mapped to the app (default `3000`)                                        |
 
 Published images are built from git tags `v*` and pushed to GitHub Container Registry (`ghcr.io/zendamacf/bindrr:<tag>`).
 

@@ -9,7 +9,7 @@ services:
         CRON_SECRET: ${CRON_SECRET:-test-secret}
     image: bindrr:ci
     ports:
-      - '3000:3000'
+      - "3000:3000"
     environment:
       DATABASE_URL: postgresql://bindrr:bindrr@postgres:5432/bindrr
       AUTH_SECRET: ci-dummy-auth-secret-at-least-32-chars

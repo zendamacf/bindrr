@@ -21,13 +21,13 @@ Track your Magic: The Gathering collection with live Scryfall prices, multi-curr
 
 ## Documentation
 
-| Topic | Guide |
-| --- | --- |
-| Architecture & data flow | [docs/architecture.md](docs/architecture.md) |
-| Self-hosting, backups, upgrades | [docs/operations.md](docs/operations.md) |
-| CSV import and export format | [docs/csv-import.md](docs/csv-import.md) |
-| Local dev & testing | [docs/development.md](docs/development.md) |
-| Contributing & releases | [docs/contributing.md](docs/contributing.md) |
+| Topic                           | Guide                                        |
+| ------------------------------- | -------------------------------------------- |
+| Architecture & data flow        | [docs/architecture.md](docs/architecture.md) |
+| Self-hosting, backups, upgrades | [docs/operations.md](docs/operations.md)     |
+| CSV import and export format    | [docs/csv-import.md](docs/csv-import.md)     |
+| Local dev & testing             | [docs/development.md](docs/development.md)   |
+| Contributing & releases         | [docs/contributing.md](docs/contributing.md) |
 
 ## Quick start (local)
 

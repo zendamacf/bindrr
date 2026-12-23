@@ -38,15 +38,15 @@ flowchart LR
 
 ## Major pieces
 
-| Piece | Role |
-| --- | --- |
-| **Next.js app** | Server-rendered pages, JSON APIs under `/api/*`, session cookies (`AUTH_SECRET`) |
-| **PostgreSQL** | Users, collection, wishlist, cached sets, printing prices, exchange rates |
-| **Scryfall** | Card search, printing metadata, USD price hints |
-| **OpenExchangeRates** | Daily fiat rates (`OPENEXCHANGERATES_APPID`) |
-| **In-process scheduler** | Production Node runtime; same logic as `/api/cron/*` HTTP routes |
-| **Sentry** | Optional via `PUBLIC_SENTRY_DSN` |
-| **Umami** | Optional page views and product events via `PUBLIC_UMAMI_*` |
+| Piece                    | Role                                                                             |
+| ------------------------ | -------------------------------------------------------------------------------- |
+| **Next.js app**          | Server-rendered pages, JSON APIs under `/api/*`, session cookies (`AUTH_SECRET`) |
+| **PostgreSQL**           | Users, collection, wishlist, cached sets, printing prices, exchange rates        |
+| **Scryfall**             | Card search, printing metadata, USD price hints                                  |
+| **OpenExchangeRates**    | Daily fiat rates (`OPENEXCHANGERATES_APPID`)                                     |
+| **In-process scheduler** | Production Node runtime; same logic as `/api/cron/*` HTTP routes                 |
+| **Sentry**               | Optional via `PUBLIC_SENTRY_DSN`                                                 |
+| **Umami**                | Optional page views and product events via `PUBLIC_UMAMI_*`                      |
 
 ## Authentication model
 

@@ -2,10 +2,10 @@
 
 ## Environment files
 
-| File | Used for |
-| --- | --- |
-| `.env` | Local `npm run start:dev`, `db:migrate` (copy from `.env.development.example`) |
-| `.env.test` | Integration tests only (copy from `.env.test.example`) |
+| File        | Used for                                                                       |
+| ----------- | ------------------------------------------------------------------------------ |
+| `.env`      | Local `npm run start:dev`, `db:migrate` (copy from `.env.development.example`) |
+| `.env.test` | Integration tests only (copy from `.env.test.example`)                         |
 
 Integration tests **do not** read `.env`. Vitest loads `.env.test` via the integration setup.
 

@@ -4,12 +4,12 @@ Bindrr applies in-memory, per-process rate limits suitable for a single self-hos
 
 ## Limits
 
-| Scope | Key | Limit | Window |
-| --- | --- | --- | --- |
-| Login (failed attempts) | Client IP and email | 10 failures | 15 minutes |
-| Card search (`/api/cards/search`) | Authenticated user | 60 requests | 1 minute |
-| Collection & preferences APIs | Authenticated user | 300 requests | 1 minute |
-| Unauthenticated API calls | Client IP | 60 requests | 1 minute |
+| Scope                             | Key                 | Limit        | Window     |
+| --------------------------------- | ------------------- | ------------ | ---------- |
+| Login (failed attempts)           | Client IP and email | 10 failures  | 15 minutes |
+| Card search (`/api/cards/search`) | Authenticated user  | 60 requests  | 1 minute   |
+| Collection & preferences APIs     | Authenticated user  | 300 requests | 1 minute   |
+| Unauthenticated API calls         | Client IP           | 60 requests  | 1 minute   |
 
 Cron routes (`/api/cron/*`) remain protected by `CRON_SECRET` and are not rate limited in the app.
 
