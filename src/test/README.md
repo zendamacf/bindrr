@@ -23,4 +23,4 @@ GitHub Actions (`.github/workflows/tests.yml`) runs:
 
 - **test** — Postgres 18 service container, migrations, `npm run test:coverage`, Codecov upload
 - **deploy-smoke** — Docker Compose build, `/health`, login HTML, cron auth checks
-Neon is not part of the current CI workflow; all automated tests use the in-job Postgres service.
+  Neon is not part of the current CI workflow; all automated tests use the in-job Postgres service.
