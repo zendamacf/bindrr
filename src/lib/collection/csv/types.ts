@@ -1,4 +1,5 @@
 import type { CardFinish } from '../finish';
+import type { ImportFormat } from './formats';
 import type { ImportRowError } from './parseImportRows';
 
 export type { ImportRowError };
@@ -21,6 +22,7 @@ export type ImportPreviewResult = {
   /** Set when the file cannot be read at all. */
   fatal: string | null;
   rowCount: number;
+  format: ImportFormat;
   entries: ImportPreviewEntry[];
   errors: ImportRowError[];
 };

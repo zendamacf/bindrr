@@ -3,6 +3,7 @@ import { db } from '@/lib/db';
 import { collection_printings } from '@/lib/db/schema';
 import { type CardFinish, finishFromFlags } from '../finish';
 import { findStoredPrintings } from './findStoredPrintings';
+import type { ImportFormat } from './formats';
 import { type ImportRowError, parseImportRows } from './parseImportRows';
 import {
   defaultResolveDeps,
@@ -31,6 +32,8 @@ export type ImportPlan = {
   entries: ImportPlanEntry[];
   errors: ImportRowError[];
   rowCount: number;
+  /** The format that was used to read the file. */
+  format: ImportFormat;
 };
 
 export type PlanDeps = {
@@ -84,11 +87,13 @@ export async function buildImportPlan(
   userId: number,
   deps: PlanDeps = defaultPlanDeps(),
   onProgress?: (progress: ImportProgress) => void,
+  format?: ImportFormat,
 ): Promise<ImportPlan> {
   onProgress?.({ stage: 'parse', done: 0, total: 1 });
-  const parsed = parseImportRows(text);
+  const parsed = parseImportRows(text, format);
   const rowCount = parsed.rows.length + parsed.errors.length;
-  if (parsed.fatal) return { fatal: parsed.fatal, entries: [], errors: [], rowCount: 0 };
+  if (parsed.fatal)
+    return { fatal: parsed.fatal, entries: [], errors: [], rowCount: 0, format: parsed.format };
 
   const resolutions = await resolveImportRows(parsed.rows, deps.resolve, (progress) =>
     onProgress?.(progress),
@@ -143,7 +148,7 @@ export async function buildImportPlan(
   entries.sort((a, b) => a.lines[0] - b.lines[0]);
   onProgress?.({ stage: 'collection', done: 1, total: 1 });
 
-  return { fatal: null, entries, errors, rowCount };
+  return { fatal: null, entries, errors, rowCount, format: parsed.format };
 }
 
 export function toPreviewEntry(entry: ImportPlanEntry): ImportPreviewEntry {

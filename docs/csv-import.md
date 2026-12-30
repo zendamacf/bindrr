@@ -4,7 +4,42 @@
 
 You can add many cards to your collection at one time with a CSV file. Open the account menu (your initials at the top right) and select **Import CSV**.
 
-### File format
+You can use an export from another app, or a file in the bindrr format.
+
+### Exports from other apps
+
+The app reads collection exports from ManaBox, Moxfield and Archidekt. It finds the format from the header line. If it finds the wrong format, select the format in the **Format** list.
+
+| Data             | ManaBox            | Moxfield           | Archidekt          |
+| ---------------- | ------------------ | ------------------ | ------------------ |
+| Set code         | `Set code`         | `Edition`          | `Edition Code`     |
+| Collector number | `Collector number` | `Collector Number` | `Collector Number` |
+| Quantity         | `Quantity`         | `Count`            | `Quantity`         |
+| Language         | `Language`         | `Language`         | `Language`         |
+| Finish           | `Foil`             | `Foil`             | `Finish`           |
+| Card name        | `Name`             | `Name`             | `Name`             |
+| Scryfall card ID | `Scryfall ID`      | none               | `Scryfall ID`      |
+
+The set code, collector number and quantity columns are required. In Archidekt, you select the columns when you export. Include all the columns in this table. The app finds an Archidekt file from the `Quantity`, `Edition Code` and `Finish` columns. Without a `Language` column, each card is English. Without a `Finish` column, each card is nonfoil.
+
+Language values:
+
+- ManaBox: Scryfall language codes. `zh_CN` means Simplified Chinese.
+- Moxfield: English names, for example `English` or `Japanese`.
+- Archidekt: codes, for example `EN`. `JP` means Japanese and `CS` means Simplified Chinese.
+
+A row with a language value that the app does not know shows an error.
+
+How the app reads these files:
+
+- For a card that is not English, the app does not use the Scryfall card ID, because some apps give the ID of the English printing. It uses the set code, collector number and language. If Scryfall does not have the card in that language, the row shows an error.
+- If the app finds a card from its collector number and the name is not the same as in the file, the row shows an error.
+- The app does not import proxy cards.
+- The app does not keep the condition, purchase price, tags and other columns.
+
+Deckbox files are not supported.
+
+### bindrr file format
 
 The first line of the file must be a header. The order of the columns is not important. Names of columns are not case sensitive.
 

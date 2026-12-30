@@ -70,6 +70,7 @@ describe('POST /api/collection/import/preview', () => {
       return {
         fatal: null,
         rowCount: 3,
+        format: 'bindrr',
         errors: [{ line: 4, reason: 'Card not found' }],
         entries: [
           {
@@ -100,6 +101,7 @@ describe('POST /api/collection/import/preview', () => {
       5,
       undefined,
       expect.any(Function),
+      undefined,
     );
     expect(events[0]).toEqual({ type: 'progress', stage: 'lookup', done: 1, total: 2 });
     expect(events[1]).toEqual({
@@ -107,6 +109,7 @@ describe('POST /api/collection/import/preview', () => {
       result: {
         fatal: null,
         rowCount: 3,
+        format: 'bindrr',
         errors: [{ line: 4, reason: 'Card not found' }],
         entries: [
           {

@@ -1,9 +1,6 @@
-import {
-  DEFAULT_SCRYFALL_LANGUAGE,
-  normalizeScryfallLanguageCode,
-  SCRYFALL_LANGUAGE_CODES,
-} from '../../scryfall/languages';
+import { DEFAULT_SCRYFALL_LANGUAGE } from '../../scryfall/languages';
 import type { CardFinish } from '../finish';
+import { detectFormat, FORMATS, type ImportFormat, normalizeHeader } from './formats';
 import { parseCsv } from './parseCsv';
 
 export const IMPORT_MAX_BYTES = 5 * 1024 * 1024;
@@ -19,6 +16,8 @@ export type ImportRow = {
   finish: CardFinish;
   quantity: number;
   scryfallId: string | null;
+  /** The card name in the file of another app. The found printing must have this name. */
+  name?: string;
 };
 
 export type ImportRowError = { line: number; reason: string };
@@ -28,6 +27,8 @@ export type ParseImportResult = {
   errors: ImportRowError[];
   /** Set when the file cannot be read at all (for example a missing column). */
   fatal: string | null;
+  /** The format that was used to read the file. */
+  format: ImportFormat;
 };
 
 const SCRYFALL_ID_PATTERN =
@@ -35,13 +36,6 @@ const SCRYFALL_ID_PATTERN =
 
 const TRUE_VALUES = new Set(['true', '1', 'yes', 'y', 'foil', 'etched']);
 const FALSE_VALUES = new Set(['', 'false', '0', 'no', 'n']);
-
-function normalizeHeader(header: string): string {
-  return header
-    .trim()
-    .toLowerCase()
-    .replace(/[\s-]+/g, '_');
-}
 
 function parseBoolean(value: string): boolean | null {
   const normalized = value.trim().toLowerCase();
@@ -52,41 +46,46 @@ function parseBoolean(value: string): boolean | null {
 
 /**
  * Reads CSV text and returns valid rows and row errors.
- * Required columns: set, collector_number, quantity.
- * Optional columns: language, finish, foil, etched, scryfall_id.
+ * It reads the bindrr format and the formats of other apps (see `formats.ts`).
+ * Without a `requested` format, the header row gives the format.
  */
-export function parseImportRows(text: string): ParseImportResult {
+export function parseImportRows(text: string, requested?: ImportFormat): ParseImportResult {
   const records = parseCsv(text);
-  const empty = { rows: [], errors: [] };
+  const empty = { rows: [], errors: [], format: requested ?? 'bindrr' };
 
   if (records.length === 0) {
     return { ...empty, fatal: 'The file is empty.' };
   }
 
   const header = records[0].fields.map(normalizeHeader);
-  const column = (name: string) => header.indexOf(name);
+  const format = requested ?? detectFormat(header);
+  const { columns, toLanguageCode } = FORMATS[format];
+  const isOtherApp = format !== 'bindrr';
+  const column = (name: string | undefined) => (name ? header.indexOf(normalizeHeader(name)) : -1);
 
-  const setIdx = column('set');
-  const numberIdx = column('collector_number');
-  const quantityIdx = column('quantity');
+  const setIdx = column(columns.set);
+  const numberIdx = column(columns.collectorNumber);
+  const quantityIdx = column(columns.quantity);
   const missing = [
-    setIdx < 0 && 'set',
-    numberIdx < 0 && 'collector_number',
-    quantityIdx < 0 && 'quantity',
+    setIdx < 0 && columns.set,
+    numberIdx < 0 && columns.collectorNumber,
+    quantityIdx < 0 && columns.quantity,
   ].filter(Boolean);
   if (missing.length > 0) {
-    return { ...empty, fatal: `Missing required column: ${missing.join(', ')}.` };
+    return { ...empty, format, fatal: `Missing required column: ${missing.join(', ')}.` };
   }
 
-  const languageIdx = column('language');
-  const finishIdx = column('finish');
-  const foilIdx = column('foil');
-  const etchedIdx = column('etched');
-  const scryfallIdIdx = column('scryfall_id');
+  const languageIdx = column(columns.language);
+  const finishIdx = column(columns.finish);
+  const foilIdx = column(columns.foil);
+  const etchedIdx = column(columns.etched);
+  const scryfallIdIdx = column(columns.scryfallId);
+  const nameIdx = column(columns.name);
+  const proxyIdx = column(columns.proxy);
 
   const dataRecords = records.slice(1);
   if (dataRecords.length > IMPORT_MAX_ROWS) {
-    return { ...empty, fatal: `The file has more than ${IMPORT_MAX_ROWS} rows.` };
+    return { ...empty, format, fatal: `The file has more than ${IMPORT_MAX_ROWS} rows.` };
   }
 
   const rows: ImportRow[] = [];
@@ -101,7 +100,18 @@ export function parseImportRows(text: string): ParseImportResult {
       continue;
     }
 
-    const scryfallIdRaw = cell(scryfallIdIdx).toLowerCase();
+    if (parseBoolean(cell(proxyIdx)) === true) {
+      fail('Proxy cards are not imported.');
+      continue;
+    }
+
+    const languageRaw = cell(languageIdx);
+    const language = languageRaw ? toLanguageCode(languageRaw) : DEFAULT_SCRYFALL_LANGUAGE;
+
+    // Some apps give the ID of the English printing for a card in another language,
+    // so only the set, number and language can identify that card.
+    const ignoreId = isOtherApp && language !== DEFAULT_SCRYFALL_LANGUAGE;
+    const scryfallIdRaw = ignoreId ? '' : cell(scryfallIdIdx).toLowerCase();
     if (scryfallIdRaw && !SCRYFALL_ID_PATTERN.test(scryfallIdRaw)) {
       fail('Invalid scryfall_id.');
       continue;
@@ -110,7 +120,11 @@ export function parseImportRows(text: string): ParseImportResult {
     const set = cell(setIdx).toLowerCase();
     const collectorNumber = cell(numberIdx);
     if (!scryfallIdRaw && (!set || !collectorNumber)) {
-      fail('Set and collector_number are required.');
+      fail(
+        isOtherApp
+          ? `${columns.set} and ${columns.collectorNumber} are required.`
+          : 'Set and collector_number are required.',
+      );
       continue;
     }
 
@@ -121,11 +135,7 @@ export function parseImportRows(text: string): ParseImportResult {
       continue;
     }
 
-    const languageRaw = cell(languageIdx);
-    const language = languageRaw
-      ? normalizeScryfallLanguageCode(languageRaw)
-      : DEFAULT_SCRYFALL_LANGUAGE;
-    if (!(SCRYFALL_LANGUAGE_CODES as readonly string[]).includes(language)) {
+    if (!language) {
       fail(`Unknown language "${languageRaw}".`);
       continue;
     }
@@ -140,7 +150,9 @@ export function parseImportRows(text: string): ParseImportResult {
       continue;
     }
 
+    const name = isOtherApp ? cell(nameIdx) : '';
     rows.push({
+      ...(name && { name }),
       line,
       set,
       collectorNumber,
@@ -151,7 +163,7 @@ export function parseImportRows(text: string): ParseImportResult {
     });
   }
 
-  return { rows, errors, fatal: null };
+  return { rows, errors, fatal: null, format };
 }
 
 function parseFinish(values: {

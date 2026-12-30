@@ -20,14 +20,19 @@ export async function POST(request: Request) {
 
   return streamNdjson<ImportPreviewEvent>(
     async (send) => {
-      const plan = await buildImportPlan(body.csv, user.id, undefined, (progress) =>
-        send({ type: 'progress', ...progress }),
+      const plan = await buildImportPlan(
+        body.csv,
+        user.id,
+        undefined,
+        (progress) => send({ type: 'progress', ...progress }),
+        body.format,
       );
       send({
         type: 'result',
         result: {
           fatal: plan.fatal,
           rowCount: plan.rowCount,
+          format: plan.format,
           entries: plan.entries.map(toPreviewEntry),
           errors: plan.errors,
         },

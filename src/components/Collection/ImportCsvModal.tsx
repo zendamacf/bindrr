@@ -9,6 +9,7 @@ import {
   Modal,
   Progress,
   ScrollArea,
+  Select,
   Stack,
   Table,
   Text,
@@ -24,18 +25,29 @@ import {
   type ImportProgressUpdate,
   previewCollectionImport,
 } from '@/lib/collection/csv/client';
+import { FORMATS, IMPORT_FORMATS, isImportFormat } from '@/lib/collection/csv/formats';
 import { IMPORT_MAX_BYTES } from '@/lib/collection/csv/parseImportRows';
 import type { ImportPreviewResult, ImportSummaryResult } from '@/lib/collection/csv/types';
 import { finishLabelForFinish } from '@/lib/collection/finish';
 import { collectionKeys } from '@/lib/collection/query-keys';
 import { scryfallLanguageLabel } from '@/lib/scryfall/languages';
 import { wishlistKeys } from '@/lib/wishlist/query-keys';
-import { COLLECTION_EDIT_OVERLAY_Z_INDEX } from './collectionEditZIndex';
+import {
+  COLLECTION_EDIT_DROPDOWN_Z_INDEX,
+  COLLECTION_EDIT_OVERLAY_Z_INDEX,
+} from './collectionEditZIndex';
 
 /** The most rows the preview table shows. The import still uses all rows. */
 const PREVIEW_ROW_LIMIT = 500;
 
 type Step = 'input' | 'working' | 'preview' | 'done';
+
+const AUTO_FORMAT = 'auto';
+
+const FORMAT_OPTIONS = [
+  { value: AUTO_FORMAT, label: 'Detect from the file' },
+  ...IMPORT_FORMATS.map((value) => ({ value, label: FORMATS[value].label })),
+];
 
 function progressLabel({ stage, done, total }: ImportProgressUpdate): string {
   switch (stage) {
@@ -66,6 +78,7 @@ export function ImportCsvModal({ opened, onClose, isMobile }: ImportCsvModalProp
   const [step, setStep] = useState<Step>('input');
   const [csv, setCsv] = useState('');
   const [file, setFile] = useState<File | null>(null);
+  const [format, setFormat] = useState<string>(AUTO_FORMAT);
   const [progress, setProgress] = useState<ImportProgressUpdate | null>(null);
   const [preview, setPreview] = useState<ImportPreviewResult | null>(null);
   const [summary, setSummary] = useState<ImportSummaryResult | null>(null);
@@ -77,6 +90,7 @@ export function ImportCsvModal({ opened, onClose, isMobile }: ImportCsvModalProp
     setStep('input');
     setCsv('');
     setFile(null);
+    setFormat(AUTO_FORMAT);
     setProgress(null);
     setPreview(null);
     setSummary(null);
@@ -110,8 +124,12 @@ export function ImportCsvModal({ opened, onClose, isMobile }: ImportCsvModalProp
     }
   };
 
+  const requestedFormat = isImportFormat(format) ? format : undefined;
+
   const startPreview = async () => {
-    const result = await run((signal) => previewCollectionImport(csv, setProgress, signal));
+    const result = await run((signal) =>
+      previewCollectionImport(csv, setProgress, signal, requestedFormat),
+    );
     if (!result) {
       setStep('input');
       return;
@@ -127,7 +145,9 @@ export function ImportCsvModal({ opened, onClose, isMobile }: ImportCsvModalProp
 
   const startImport = async () => {
     committingRef.current = true;
-    const result = await run((signal) => commitCollectionImport(csv, setProgress, signal));
+    const result = await run((signal) =>
+      commitCollectionImport(csv, setProgress, signal, requestedFormat),
+    );
     committingRef.current = false;
     if (!result) {
       setStep('preview');
@@ -192,10 +212,19 @@ export function ImportCsvModal({ opened, onClose, isMobile }: ImportCsvModalProp
         {step === 'input' && (
           <>
             <Text size="sm" c="dimmed">
-              Columns: <b>set</b>, <b>collector_number</b> and <b>quantity</b> are required.{' '}
-              <b>language</b> (for example en or ja), <b>finish</b> (nonfoil, foil or etched) and{' '}
-              <b>scryfall_id</b> are optional. The import adds to the quantities you have now.
+              Use a CSV export from ManaBox, Moxfield or Archidekt, or your own file with the
+              columns <b>set</b>, <b>collector_number</b> and <b>quantity</b>. The import adds to
+              the quantities you have now.
             </Text>
+            <Select
+              label="Format"
+              data={FORMAT_OPTIONS}
+              value={format}
+              onChange={(value) => setFormat(value ?? AUTO_FORMAT)}
+              allowDeselect={false}
+              comboboxProps={{ withinPortal: true, zIndex: COLLECTION_EDIT_DROPDOWN_Z_INDEX }}
+              data-testid="import-csv-format"
+            />
             <FileInput
               label="CSV file"
               placeholder="Choose a file"
@@ -244,8 +273,9 @@ export function ImportCsvModal({ opened, onClose, isMobile }: ImportCsvModalProp
           <>
             <Text size="sm">
               {preview.entries.length} {preview.entries.length === 1 ? 'card' : 'cards'} to add
-              {preview.errors.length > 0 && `, ${preview.errors.length} with errors`}. If you import
-              the same file again, the quantities go up again.
+              {preview.errors.length > 0 && `, ${preview.errors.length} with errors`}. Read as a{' '}
+              {FORMATS[preview.format].label} file. If you import the same file again, the
+              quantities go up again.
             </Text>
 
             {preview.errors.length > 0 && <RowErrors errors={preview.errors} />}

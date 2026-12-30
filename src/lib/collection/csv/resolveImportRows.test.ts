@@ -59,6 +59,33 @@ function deps(overrides: Partial<ResolveDeps> = {}): ResolveDeps {
 }
 
 describe('resolveImportRows', () => {
+  it('rejects a row when the found card has another name', async () => {
+    const r = row({ set: 'lea', collectorNumber: '162', name: 'Lightning Bolt' });
+    const d = deps({
+      findStoredPrintings: vi
+        .fn()
+        .mockResolvedValue(new Map([[lookupKeyForRow(r), stored({ name: 'Mana Flare' })]])),
+    });
+
+    const [result] = await resolveImportRows([r], d);
+
+    expect(result).toMatchObject({ error: expect.stringContaining('not Lightning Bolt') });
+  });
+
+  it('accepts other ways to write the faces of a card', async () => {
+    const names = ['Fire // Ice', 'fire / ice', 'Fire'];
+    const rows = names.map((name) => row({ name }));
+    const d = deps({
+      findStoredPrintings: vi
+        .fn()
+        .mockResolvedValue(new Map([[lookupKeyForRow(rows[0]), stored({ name: 'Fire // Ice' })]])),
+    });
+
+    const results = await resolveImportRows(rows, d);
+
+    expect(results.every((result) => 'printing' in result)).toBe(true);
+  });
+
   it('uses stored printings and does not call Scryfall', async () => {
     const r = row();
     const d = deps({

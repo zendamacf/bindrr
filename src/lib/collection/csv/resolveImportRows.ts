@@ -122,6 +122,18 @@ function notFoundMessage(row: ImportRow): string {
 }
 
 /**
+ * Compares card names from another app with names from Scryfall. Apps write the
+ * faces of a card with `//` or `/`, and some write only the front face.
+ */
+function namesMatch(fileName: string, cardName: string): boolean {
+  const faces = (name: string) => name.toLowerCase().split(/\s+\/{1,2}\s+/);
+  const a = faces(fileName);
+  const b = faces(cardName);
+  if (a.length > 1 && b.length > 1) return a.join('//') === b.join('//');
+  return a[0] === b[0];
+}
+
+/**
  * Finds the printing for each row. It looks in the database first.
  * Then it asks Scryfall for the printings that are not stored.
  * Each unique printing is looked up one time, even if many rows point to it.
@@ -199,6 +211,13 @@ export async function resolveImportRows(
   return rows.map((row): RowResolution => {
     const printing = resolved.get(lookupKeyForRow(row));
     if (!printing) return { row, error: notFoundMessage(row) };
+    // A wrong collector number in the file can point to another card.
+    if (!row.scryfallId && row.name && !namesMatch(row.name, printing.name)) {
+      return {
+        row,
+        error: `Set ${printing.setCode}, number ${printing.collectorNumber} is ${printing.name}, not ${row.name}.`,
+      };
+    }
     if (!finishIsAvailable(printing, row.finish)) {
       return { row, error: `${printing.name} is not available in this finish.` };
     }

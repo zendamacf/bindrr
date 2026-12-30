@@ -1,5 +1,6 @@
 import { apiFetch } from '@/lib/api/fetch';
 import { apiRoutes } from '@/routes';
+import type { ImportFormat } from './formats';
 import type {
   ImportCommitEvent,
   ImportPreviewEvent,
@@ -44,11 +45,12 @@ async function postImport<TResult>(
   onProgress: (progress: ImportProgressUpdate) => void,
   pickResult: (event: { type: string }) => TResult | null,
   signal?: AbortSignal,
+  format?: ImportFormat,
 ): Promise<TResult> {
   const res = await apiFetch(url, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ csv }),
+    body: JSON.stringify({ csv, format }),
     signal,
   });
 
@@ -86,6 +88,7 @@ export function previewCollectionImport(
   csv: string,
   onProgress: (progress: ImportProgressUpdate) => void,
   signal?: AbortSignal,
+  format?: ImportFormat,
 ): Promise<ImportPreviewResult> {
   return postImport(
     apiRoutes.collectionImportPreview,
@@ -93,6 +96,7 @@ export function previewCollectionImport(
     onProgress,
     (event) => (event as ImportPreviewEvent & { type: 'result' }).result,
     signal,
+    format,
   );
 }
 
@@ -100,6 +104,7 @@ export function commitCollectionImport(
   csv: string,
   onProgress: (progress: ImportProgressUpdate) => void,
   signal?: AbortSignal,
+  format?: ImportFormat,
 ): Promise<ImportSummaryResult> {
   return postImport(
     apiRoutes.collectionImport,
@@ -111,5 +116,6 @@ export function commitCollectionImport(
       return summary;
     },
     signal,
+    format,
   );
 }
