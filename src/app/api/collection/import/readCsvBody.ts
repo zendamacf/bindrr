@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { type ImportCorrection, isCorrectionList } from '@/lib/collection/csv/corrections';
 import { type ImportFormat, isImportFormat } from '@/lib/collection/csv/formats';
 import { IMPORT_MAX_BYTES } from '@/lib/collection/csv/parseImportRows';
 
@@ -37,14 +38,17 @@ async function readLimitedText(request: Request): Promise<string | null> {
   return text + decoder.decode();
 }
 
-/** Reads the `csv` text and the optional `format` from a JSON request body. Returns a response if the body is not valid. */
+/** Reads the `csv` text and the optional `format` and `corrections` from a JSON request body. Returns a response if the body is not valid. */
 export async function readCsvBody(
   request: Request,
-): Promise<{ csv: string; format?: ImportFormat } | { response: NextResponse }> {
+): Promise<
+  | { csv: string; format?: ImportFormat; corrections?: ImportCorrection[] }
+  | { response: NextResponse }
+> {
   const text = await readLimitedText(request);
   if (text === null) return { response: tooLarge() };
 
-  let body: { csv?: unknown; format?: unknown };
+  let body: { csv?: unknown; format?: unknown; corrections?: unknown };
   try {
     body = JSON.parse(text) as typeof body;
   } catch {
@@ -63,5 +67,9 @@ export async function readCsvBody(
     return { response: NextResponse.json({ error: 'Unknown format' }, { status: 400 }) };
   }
 
-  return { csv: body.csv, format: body.format };
+  if (body.corrections !== undefined && !isCorrectionList(body.corrections)) {
+    return { response: NextResponse.json({ error: 'Invalid corrections' }, { status: 400 }) };
+  }
+
+  return { csv: body.csv, format: body.format, corrections: body.corrections };
 }

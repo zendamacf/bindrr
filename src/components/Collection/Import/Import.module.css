@@ -1,0 +1,100 @@
+.start {
+  display: grid;
+  gap: var(--mantine-spacing-xl);
+  align-items: start;
+
+  @media (min-width: 62em) {
+    grid-template-columns: minmax(0, 32rem) minmax(0, 24rem);
+  }
+}
+
+.panel {
+  padding: var(--mantine-spacing-md);
+  border: 1px solid var(--surface-border);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.problems {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.problem {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  gap: var(--mantine-spacing-md);
+  align-items: start;
+
+  @media (min-width: 48em) {
+    grid-template-columns: 72px minmax(0, 1fr) auto;
+  }
+}
+
+/* The sleeve that waits for the card. It has the shape of a card. */
+.pocket {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  width: 72px;
+  aspect-ratio: 488 / 680;
+  border-radius: 7px;
+  color: var(--mantine-color-dimmed);
+  font-size: var(--mantine-font-size-xs);
+
+  & img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+/* Scoped with `:not`, because the colour scheme selector outranks a plain override. */
+.pocket:not(.filled) {
+  border: 2px dashed light-dark(var(--mantine-color-gray-3), var(--mantine-color-dark-4));
+}
+
+.filled {
+  animation: slot 0.35s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+@keyframes slot {
+  from {
+    transform: translateY(-10px) rotate(-3deg);
+    opacity: 0;
+  }
+}
+
+.actions {
+  grid-column: 2;
+
+  @media (min-width: 48em) {
+    grid-column: 3;
+    align-self: center;
+  }
+}
+
+.fileValues {
+  overflow-wrap: anywhere;
+}
+
+/* Stays in view, so a long list never hides the way to finish. */
+.bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mantine-spacing-sm);
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--mantine-spacing-sm) 0;
+  border-top: 1px solid var(--surface-border);
+  background: var(--mantine-color-body);
+}

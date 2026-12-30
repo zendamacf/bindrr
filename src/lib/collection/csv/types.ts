@@ -8,6 +8,7 @@ export type ImportStage = 'parse' | 'lookup' | 'scryfall' | 'search' | 'collecti
 
 export type ImportPreviewEntry = {
   lines: number[];
+  scryfallId: string;
   name: string;
   setCode: string;
   collectorNumber: string;

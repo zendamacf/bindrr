@@ -49,7 +49,9 @@ describe('parseImportRows with other apps', () => {
       ['2x2', '117', 2, 'foil'],
       ['plst', 'AVR-225', 1, 'nonfoil'],
     ]);
-    expect(result.errors).toEqual([{ line: 4, reason: 'Proxy cards are not imported.' }]);
+    expect(result.errors).toEqual([
+      { line: 4, reason: 'Proxy cards are not imported.', excluded: true },
+    ]);
   });
 
   it('reads an Archidekt export', () => {

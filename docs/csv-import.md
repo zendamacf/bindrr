@@ -2,7 +2,7 @@
 
 ## Import
 
-You can add many cards to your collection at one time with a CSV file. Open the account menu (your initials at the top right) and select **Import CSV**.
+You can add many cards to your collection at one time with a CSV file. Open the account menu (your initials at the top right) and select **Import cards**.
 
 You can use an export from another app, or a file in the bindrr format.
 
@@ -35,7 +35,7 @@ How the app reads these files:
 
 - For a card that is not English, the app does not use the Scryfall card ID, because some apps give the ID of the English printing. It uses the set code, collector number and language. If Scryfall does not have the card in that language, the row shows an error.
 - If the app finds a card from its collector number and the name is not the same as in the file, the row shows an error.
-- The app does not import proxy cards.
+- The app does not import proxy cards. You cannot fix a proxy line.
 - The app does not keep the condition, purchase price, tags and other columns.
 
 #### Deckbox
@@ -88,12 +88,23 @@ neo,1,2,ja,foil
 
 1. The app reads the file and checks each row.
 2. The app finds each printing. It looks in its own database first. Then it asks Scryfall for the printings that it does not have. A progress bar shows this work.
-3. The app shows a preview. For each card, it shows the quantity you have now and the quantity after the import. A card that is not in your collection shows **New**.
+3. The app shows the result. **Ready** lists each card with the quantity you have now and the quantity after the import. A card that is not in your collection shows **New**. **Needs a fix** lists each line with a problem.
 4. When you confirm, the app adds the cards.
+
+### Fix a line with a problem
+
+1. In **Needs a fix**, select **Find the card** on the line.
+2. Search for the card by name. Set the quantity, then select the finish of the correct printing.
+
+The app imports the card that you select in place of the line. You can change or undo your selection before you import. The app leaves out the lines that you do not fix. The button shows how many lines it leaves out.
+
+Your selections are lost if you leave the page before you import.
+
+If an import stops before it finishes, some or all cards may be saved. Check your collection before you import again.
 
 If two rows in the file point to the same printing and finish, the app adds their quantities together.
 
-A row with an error does not stop the import. The app skips the row and shows the line number and the reason in the preview and in the summary.
+A row with an error does not stop the import. The app shows the line number and the reason. The summary lists the lines that it did not import.
 
 ### Importing the same file again
 

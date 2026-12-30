@@ -22,9 +22,27 @@ export type ImportRow = {
   setName?: string;
   /** The file marks the printing as alternate art. */
   alternateArt?: true;
+  /** The user picked the printing and finish from the card search. */
+  corrected?: true;
 };
 
-export type ImportRowError = { line: number; reason: string };
+/** The values of a line as the file has them, to show the user a line with a problem. */
+export type ImportLineSource = {
+  name: string;
+  set: string;
+  collectorNumber: string;
+  quantity: string;
+  finish: string;
+  language: string;
+};
+
+export type ImportRowError = {
+  line: number;
+  reason: string;
+  source?: ImportLineSource;
+  /** The import leaves out this line on purpose, so the user cannot fix it. */
+  excluded?: true;
+};
 
 export type ParseImportResult = {
   rows: ImportRow[];
@@ -33,9 +51,11 @@ export type ParseImportResult = {
   fatal: string | null;
   /** The format that was used to read the file. */
   format: ImportFormat;
+  /** The values of each data line, keyed by line number. */
+  sources: Map<number, ImportLineSource>;
 };
 
-const SCRYFALL_ID_PATTERN =
+export const SCRYFALL_ID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
 const TRUE_VALUES = new Set(['true', '1', 'yes', 'y', 'foil', 'etched']);
@@ -55,7 +75,8 @@ function parseBoolean(value: string): boolean | null {
  */
 export function parseImportRows(text: string, requested?: ImportFormat): ParseImportResult {
   const records = parseCsv(text);
-  const empty = { rows: [], errors: [], format: requested ?? 'bindrr' };
+  const sources = new Map<number, ImportLineSource>();
+  const empty = { rows: [], errors: [], format: requested ?? 'bindrr', sources };
 
   if (records.length === 0) {
     return { ...empty, fatal: 'The file is empty.' };
@@ -86,6 +107,8 @@ export function parseImportRows(text: string, requested?: ImportFormat): ParseIm
   const etchedIdx = column(columns.etched);
   const scryfallIdIdx = column(columns.scryfallId);
   const nameIdx = column(columns.name);
+  // The bindrr format has a `name` column that the import does not use.
+  const shownNameIdx = column(columns.name ?? 'name');
   const proxyIdx = column(columns.proxy);
   const noteIdx = column(columns.note);
 
@@ -100,6 +123,14 @@ export function parseImportRows(text: string, requested?: ImportFormat): ParseIm
   for (const { line, fields } of dataRecords) {
     const cell = (index: number) => (index >= 0 ? (fields[index] ?? '').trim() : '');
     const fail = (reason: string) => errors.push({ line, reason });
+    sources.set(line, {
+      name: cell(shownNameIdx),
+      set: cell(setIdx),
+      collectorNumber: cell(numberIdx),
+      quantity: cell(quantityIdx),
+      finish: cell(finishIdx) || cell(foilIdx),
+      language: cell(languageIdx),
+    });
 
     if (fields.length > header.length) {
       fail('The row has more columns than the header.');
@@ -107,7 +138,7 @@ export function parseImportRows(text: string, requested?: ImportFormat): ParseIm
     }
 
     if (parseBoolean(cell(proxyIdx)) === true) {
-      fail('Proxy cards are not imported.');
+      errors.push({ line, reason: 'Proxy cards are not imported.', excluded: true });
       continue;
     }
 
@@ -172,7 +203,7 @@ export function parseImportRows(text: string, requested?: ImportFormat): ParseIm
     });
   }
 
-  return { rows, errors, fatal: null, format };
+  return { rows, errors, fatal: null, format, sources };
 }
 
 function parseFinish(values: {

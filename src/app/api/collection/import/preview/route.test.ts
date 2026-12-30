@@ -75,6 +75,7 @@ describe('POST /api/collection/import/preview', () => {
         entries: [
           {
             printing: {
+              scryfallId: 'id-1',
               name: 'Sol Ring',
               setCode: 'LEA',
               collectorNumber: '232',
@@ -115,6 +116,7 @@ describe('POST /api/collection/import/preview', () => {
         entries: [
           {
             lines: [2, 3],
+            scryfallId: 'id-1',
             name: 'Sol Ring',
             setCode: 'LEA',
             collectorNumber: '232',

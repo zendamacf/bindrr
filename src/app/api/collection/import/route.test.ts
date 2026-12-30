@@ -69,6 +69,15 @@ describe('POST /api/collection/import', () => {
     const events = await readEvents(await POST(request({ csv: 'x' })));
 
     expect(commitImportPlan).toHaveBeenCalledWith(plan, 9, expect.any(Function));
+    expect(buildImportPlan).toHaveBeenCalledWith(
+      expect.any(String),
+      9,
+      undefined,
+      expect.any(Function),
+      undefined,
+      undefined,
+      undefined,
+    );
     expect(events).toEqual([
       { type: 'progress', stage: 'commit', done: 1, total: 1 },
       { type: 'result', fatal: null, summary },

@@ -9,6 +9,7 @@ describe('routes', () => {
       logout: '/logout',
       collection: '/collection',
       collectionActivity: '/collection/activity',
+      collectionImport: '/collection/import',
       monitoring: '/monitoring',
       analytics: '/analytics',
       wishlist: '/wishlist',

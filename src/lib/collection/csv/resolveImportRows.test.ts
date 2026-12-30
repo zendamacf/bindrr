@@ -61,6 +61,22 @@ function deps(overrides: Partial<ResolveDeps> = {}): ResolveDeps {
 }
 
 describe('resolveImportRows', () => {
+  it('does not refuse the finish of a corrected line', async () => {
+    const id = stored().scryfallId;
+    const rows = [
+      row({ finish: 'foil', scryfallId: id, corrected: true }),
+      row({ line: 3, finish: 'foil', scryfallId: id }),
+    ];
+    const d = deps({
+      findStoredPrintings: vi.fn().mockResolvedValue(new Map([[`id:${id}`, stored()]])),
+    });
+
+    const [corrected, fromFile] = await resolveImportRows(rows, d);
+
+    expect(corrected).toHaveProperty('printing');
+    expect(fromFile).toHaveProperty('error');
+  });
+
   it('accepts a name without its accents', async () => {
     const r = row({ name: 'Lim-Dul’s Vault' });
     const d = deps({
