@@ -15,6 +15,14 @@ describe('readCsvBody', () => {
     expect(result).toEqual({ csv: 'a,b\n1,2' });
   });
 
+  it('returns the requested format and rejects an unknown one', async () => {
+    const known = await readCsvBody(request(JSON.stringify({ csv: 'a', format: 'manabox' })));
+    expect(known).toEqual({ csv: 'a', format: 'manabox' });
+
+    const unknown = await readCsvBody(request(JSON.stringify({ csv: 'a', format: 'deckbox' })));
+    expect('response' in unknown && unknown.response.status).toBe(400);
+  });
+
   it('returns 400 for invalid JSON, null and a missing csv', async () => {
     for (const body of [
       '{',

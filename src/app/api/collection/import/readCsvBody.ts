@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { type ImportFormat, isImportFormat } from '@/lib/collection/csv/formats';
 import { IMPORT_MAX_BYTES } from '@/lib/collection/csv/parseImportRows';
 
 /**
@@ -36,16 +37,16 @@ async function readLimitedText(request: Request): Promise<string | null> {
   return text + decoder.decode();
 }
 
-/** Reads the `csv` text from a JSON request body. Returns a response if the body is not valid. */
+/** Reads the `csv` text and the optional `format` from a JSON request body. Returns a response if the body is not valid. */
 export async function readCsvBody(
   request: Request,
-): Promise<{ csv: string } | { response: NextResponse }> {
+): Promise<{ csv: string; format?: ImportFormat } | { response: NextResponse }> {
   const text = await readLimitedText(request);
   if (text === null) return { response: tooLarge() };
 
-  let body: { csv?: unknown };
+  let body: { csv?: unknown; format?: unknown };
   try {
-    body = JSON.parse(text) as { csv?: unknown };
+    body = JSON.parse(text) as typeof body;
   } catch {
     return { response: NextResponse.json({ error: 'Invalid JSON' }, { status: 400 }) };
   }
@@ -58,5 +59,9 @@ export async function readCsvBody(
     return { response: tooLarge() };
   }
 
-  return { csv: body.csv };
+  if (body.format !== undefined && !isImportFormat(body.format)) {
+    return { response: NextResponse.json({ error: 'Unknown format' }, { status: 400 }) };
+  }
+
+  return { csv: body.csv, format: body.format };
 }
