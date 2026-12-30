@@ -1,5 +1,11 @@
 # bindrr
 
+## 3.6.1
+
+### Patch Changes
+
+- 142e2ef: Load the first card images on binder pages sooner.
+
 ## 3.6.0
 
 ### Minor Changes
