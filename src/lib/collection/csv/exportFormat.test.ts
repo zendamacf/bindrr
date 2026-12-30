@@ -9,6 +9,7 @@ describe('exportRowFields', () => {
       exportRowFields({
         name: 'Lightning Bolt',
         setCode: 'LEA',
+        setName: 'Alpha',
         collectorNumber: '161',
         quantity: 4,
         language: 'en',
@@ -23,6 +24,7 @@ describe('exportRowFields', () => {
       exportRowFields({
         name: 'Any Card',
         setCode: '',
+        setName: '',
         collectorNumber: '',
         quantity: 1,
         language: '',
@@ -40,6 +42,7 @@ describe('exportRowFields', () => {
         exportRowFields({
           name: 'Borborygmos, Enraged',
           setCode: 'DGM',
+          setName: 'Maze',
           collectorNumber: '123a',
           quantity: 3,
           language: 'ja',

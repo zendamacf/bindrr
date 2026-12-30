@@ -20,7 +20,7 @@ The app reads collection exports from ManaBox, Moxfield, Archidekt and Deckbox. 
 | Card name        | `Name`             | `Name`             | `Name`             | `Name`           |
 | Scryfall card ID | `Scryfall ID`      | none               | `Scryfall ID`      | none             |
 
-The set code, collector number and quantity columns are required. In Archidekt, you select the columns when you export. Include all the columns in this table. The app finds an Archidekt file from the `Quantity`, `Edition Code` and `Finish` columns. Without a `Language` column, each card is English. Without a `Finish` column, each card is nonfoil.
+The set code, collector number and quantity columns are required. In Archidekt, you select the columns when you export. Include all the columns in this table. The app finds a ManaBox file from the `Set code`, `Collector number` and `Foil` columns. The app finds an Archidekt file from the `Quantity`, `Edition Code` and `Finish` columns. Without a `Language` column, each card is English. Without a `Finish` column, each card is nonfoil.
 
 Language values:
 
@@ -101,12 +101,21 @@ The import **adds** to the quantities in your collection. It does not set them. 
 
 ## Export
 
-You can download your collection or your wishlist as a CSV file. Select the download icon next to the filters in the collection view or in the wishlist view. Then select one of these:
+You can download your collection or your wishlist as a CSV file. Select the download icon next to the filters in the collection view or in the wishlist view. Select a format, then select one of these:
 
 - **Cards that match the filters**. You can select this only when a filter is set.
 - **All cards**.
 
-### File format
+### Formats for other apps
+
+You can export a file for ManaBox, Moxfield, Archidekt or Deckbox. These files use the column names and values in [Exports from other apps](#exports-from-other-apps). They have no byte order mark. Know these limits:
+
+- bindrr does not keep the condition of a card, so each row says Near Mint.
+- ManaBox files have no `ManaBox ID` column.
+- Deckbox numbers some cards, mostly in old sets, in another way than Scryfall. Check these cards after you upload the file.
+- Some apps do not have each language or finish. Check these cards after you upload the file.
+
+### bindrr format
 
 The file has a header and the columns `name`, `set`, `collector_number`, `quantity`, `language`, `finish` and `scryfall_id`. These are the same columns as the import columns. The import does not use the `name` column. The file has one row for each printing and finish.
 
@@ -136,3 +145,5 @@ A wishlist export uses the same columns, with these differences:
 - A set filter or a rarity filter does not include the entries for any printing, because these entries have no set.
 
 You cannot import a wishlist export into your collection without changes.
+
+In a format for another app, the finish `any` becomes nonfoil. An entry for any printing has a name and a quantity, but no set, number or language. Some apps reject such a row or select a printing for you.

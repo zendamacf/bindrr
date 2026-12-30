@@ -27,6 +27,7 @@ export async function* listWishlistForExport(
           id: wishlist_printings.id,
           name: cards.name,
           setCode: card_sets.code,
+          setName: card_sets.name,
           collectorNumber: printings.collectornumber,
           quantity: wishlist_printings.quantity,
           language: printings.language,
@@ -72,6 +73,7 @@ export async function* listWishlistForExport(
     (row) => ({
       name: row.name,
       setCode: '',
+      setName: '',
       collectorNumber: '',
       quantity: row.quantity,
       language: '',

@@ -1,10 +1,14 @@
 'use client';
 
-import { ActionIcon, Menu, Tooltip } from '@mantine/core';
+import { ActionIcon, Menu, NativeSelect, Tooltip } from '@mantine/core';
 import { DownloadSimpleIcon } from '@phosphor-icons/react/DownloadSimple';
 import { FunnelSimpleIcon } from '@phosphor-icons/react/FunnelSimple';
 import { StackIcon } from '@phosphor-icons/react/Stack';
+import { useState } from 'react';
+import { FORMATS, IMPORT_FORMATS, type ImportFormat } from '@/lib/collection/csv/formats';
 import { exportApiUrl } from '@/routes';
+
+const FORMAT_OPTIONS = IMPORT_FORMATS.map((value) => ({ value, label: FORMATS[value].label }));
 
 type ExportCsvMenuProps = {
   path: Parameters<typeof exportApiUrl>[0];
@@ -16,6 +20,9 @@ type ExportCsvMenuProps = {
 
 export function ExportCsvMenu({ path, filters, umamiEvent, testId }: ExportCsvMenuProps) {
   const hasFilters = Object.values(filters).some(Boolean);
+  const [format, setFormat] = useState<ImportFormat>('bindrr');
+  // The server uses the bindrr format without the parameter.
+  const formatParam = format === 'bindrr' ? null : format;
 
   return (
     <Menu position="bottom-end" withinPortal>
@@ -32,10 +39,20 @@ export function ExportCsvMenu({ path, filters, umamiEvent, testId }: ExportCsvMe
         </Tooltip>
       </Menu.Target>
       <Menu.Dropdown>
+        <Menu.Label>Format</Menu.Label>
+        <NativeSelect
+          aria-label="Export format"
+          data={FORMAT_OPTIONS}
+          value={format}
+          onChange={(event) => setFormat(event.currentTarget.value as ImportFormat)}
+          px="xs"
+          pb="xs"
+          data-testid={`${testId}-format`}
+        />
         <Menu.Label>Download as CSV</Menu.Label>
         <Menu.Item
           component="a"
-          href={hasFilters ? exportApiUrl(path, filters) : undefined}
+          href={hasFilters ? exportApiUrl(path, { ...filters, format: formatParam }) : undefined}
           download
           // Disabled rather than hidden, so the menu keeps the same shape.
           disabled={!hasFilters}
@@ -43,17 +60,19 @@ export function ExportCsvMenu({ path, filters, umamiEvent, testId }: ExportCsvMe
           data-testid={`${testId}-filtered`}
           data-umami-event={umamiEvent}
           data-umami-event-scope="filtered"
+          data-umami-event-format={format}
         >
           Cards that match the filters
         </Menu.Item>
         <Menu.Item
           component="a"
-          href={path}
+          href={exportApiUrl(path, { format: formatParam })}
           download
           leftSection={<StackIcon size={16} />}
           data-testid={`${testId}-all`}
           data-umami-event={umamiEvent}
           data-umami-event-scope="all"
+          data-umami-event-format={format}
         >
           All cards
         </Menu.Item>

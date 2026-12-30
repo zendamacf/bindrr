@@ -44,6 +44,15 @@ describe('GET /api/wishlist/export', () => {
     });
   });
 
+  it('uses the requested format and rejects an unknown one', async () => {
+    getSession.mockResolvedValue({ id: 9, email: 'a@b.com' });
+    const { GET } = await import('./route');
+
+    const known = await GET(request({ format: 'deckbox' }));
+    expect(known.headers.get('content-disposition')).toMatch(/bindrr-wishlist-deckbox-/);
+    expect((await GET(request({ format: 'nope' }))).status).toBe(400);
+  });
+
   it('ignores a finish filter that is not valid', async () => {
     getSession.mockResolvedValue({ id: 9, email: 'a@b.com' });
 
