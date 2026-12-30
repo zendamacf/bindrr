@@ -19,6 +19,8 @@ type FinishCardImageProps = {
   tilt?: number;
   /** When false, touch input does not tilt and keeps scrolling the page. Default true. */
   tiltTouch?: boolean;
+  /** Fetch the image straight away at high priority, for cards visible on first paint. */
+  eager?: boolean;
 };
 
 const PERSPECTIVE_PX = 800;
@@ -35,6 +37,7 @@ export function FinishCardImage({
   style,
   tilt,
   tiltTouch = true,
+  eager = false,
 }: FinishCardImageProps) {
   const cardRef = useRef<HTMLDivElement>(null);
   const glareRef = useRef<HTMLDivElement>(null);
@@ -104,6 +107,8 @@ export function FinishCardImage({
         width={width}
         height={height}
         unoptimized
+        loading={eager ? 'eager' : 'lazy'}
+        fetchPriority={eager ? 'high' : 'auto'}
         style={{ display: 'block', width: '100%', height: '100%', objectFit }}
       />
       <FinishImageOverlay foil={foil} etched={etched} />

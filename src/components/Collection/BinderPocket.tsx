@@ -12,6 +12,9 @@ export function BinderGrid({ children, testId }: { children: ReactNode; testId?:
   );
 }
 
+/** Pockets whose art loads eagerly: enough to cover the first row on a wide screen. */
+const EAGER_POCKETS = 6;
+
 type BinderPocketProps = {
   name: string;
   imageUrl: string | null;
@@ -26,7 +29,7 @@ type BinderPocketProps = {
   price: string;
   /** Right of the price, such as a trend badge. */
   priceAside?: ReactNode;
-  /** Position on the page; staggers the deal-in animation. */
+  /** Position on the page; staggers the deal-in animation and picks which art loads eagerly. */
   index: number;
   onOpen: () => void;
   testId: string;
@@ -65,6 +68,7 @@ export function BinderPocket({
             style={{ width: '100%' }}
             tilt={12}
             tiltTouch={false}
+            eager={index < EAGER_POCKETS}
           />
         ) : (
           <span className={classes.noArt}>No image</span>
