@@ -1,5 +1,14 @@
 # bindrr
 
+## 3.6.0
+
+### Minor Changes
+
+- 5c75131: Export your collection or wishlist as a CSV file for ManaBox, Moxfield, Archidekt or Deckbox.
+- 5ad38d2: Import Deckbox inventory CSV exports. CSV import also sends requests to Scryfall more slowly, to stay within its rate limits.
+- 2fd3363: Import collection CSV exports from ManaBox, Moxfield and Archidekt. The format is detected from the header row, or you can select it.
+- 05e296d: Card import now has its own page. You can correct a line with a problem by picking the card it means.
+
 ## 3.5.0
 
 ### Minor Changes
