@@ -62,6 +62,27 @@ describe('parseImportRows with other apps', () => {
     ]);
   });
 
+  it('reads a Deckbox inventory export', () => {
+    const result = parseImportRows(
+      [
+        'Count,Tradelist Count,Name,Edition,Edition Code,Card Number,Condition,Language,Foil,Signed,Artist Proof,Altered Art,Misprint,Printing Id,Printing Note,Tags,My Price',
+        '8,0,"Brago, King Eternal",Commander Legends,cmr,516,Near Mint,English,foil,,,,,54194,Foil Etched,,$0.00',
+        '10,0,"Tahngarth, Talruum Hero",Planeshift,ps,74,Near Mint,English,foil,,,,,28663,Alternate Art Foil,,$0.00',
+        '',
+      ].join('\n'),
+    );
+    expect(result).toMatchObject({ format: 'deckbox', fatal: null, errors: [] });
+    expect(result.rows).toMatchObject([
+      { set: '', setName: 'Commander Legends', finish: 'etched', quantity: 8 },
+      { setName: 'Planeshift', collectorNumber: '74', finish: 'foil', alternateArt: true },
+    ]);
+  });
+
+  it('says which columns a Deckbox list export does not have', () => {
+    const result = parseImportRows('Count,Name,Type,Scryfall ID\n1,Sol Ring,Artifact,');
+    expect(result.fatal).toMatch(/Edition, Card Number\..*inventory/);
+  });
+
   it('takes the first of two collector number columns', () => {
     const result = parseImportRows(
       'Quantity,Finish,Edition Code,Collector number,Collector Number\n1,Normal,lea,161,not owned',

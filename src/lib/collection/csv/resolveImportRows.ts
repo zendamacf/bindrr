@@ -2,14 +2,18 @@ import {
   SCRYFALL_COLLECTION_BATCH_SIZE,
   type ScryfallCard,
   type ScryfallIdentifier,
+  type ScryfallSet,
   scryfallFetchCollectionByIdentifiers,
   scryfallFinishAvailability,
   scryfallGetCardBySetNumberLang,
+  scryfallListSets,
+  scryfallSearchPrints,
 } from '@/lib/scryfall/client';
 import { DEFAULT_SCRYFALL_LANGUAGE } from '@/lib/scryfall/languages';
-import { throttledScryfall } from '@/lib/scryfall/throttle';
+import { SCRYFALL_SLOW_REQUEST_INTERVAL_MS, throttledScryfall } from '@/lib/scryfall/throttle';
 import type { CardFinish } from '../finish';
 import { printingFinishAvailability } from '../printingFinishAvailability';
+import { addSetCodes, type NameMatch, nameInSetQuery, pickOnlyPrinting } from './deckbox';
 import type { ImportRow } from './parseImportRows';
 
 /** A printing that an import row points to. */
@@ -53,6 +57,8 @@ export type ResolveDeps = {
     collectorNumber: string,
     language: string,
   ) => Promise<ScryfallCard | null>;
+  listSets: () => Promise<ScryfallSet[]>;
+  searchPrintings: (query: string, language: string) => Promise<ScryfallCard[]>;
 };
 
 export type LookupKey =
@@ -67,9 +73,18 @@ export const defaultResolveDeps = (
   findStoredPrintings,
   // The throttle waits for a free time and tries again one time after HTTP 429.
   fetchByIdentifiers: (identifiers) =>
-    throttledScryfall(() => scryfallFetchCollectionByIdentifiers(identifiers)),
+    throttledScryfall(
+      () => scryfallFetchCollectionByIdentifiers(identifiers),
+      SCRYFALL_SLOW_REQUEST_INTERVAL_MS,
+    ),
   fetchBySetNumberLang: (setCode, collectorNumber, language) =>
     throttledScryfall(() => scryfallGetCardBySetNumberLang(setCode, collectorNumber, language)),
+  listSets: () => throttledScryfall(() => scryfallListSets()),
+  searchPrintings: (query, language) =>
+    throttledScryfall(
+      () => scryfallSearchPrints(query, { lang: language }),
+      SCRYFALL_SLOW_REQUEST_INTERVAL_MS,
+    ),
 });
 
 export function lookupKeyForRow(row: ImportRow): string {
@@ -133,6 +148,10 @@ function namesMatch(fileName: string, cardName: string): boolean {
   return a[0] === b[0];
 }
 
+function nameSearchKey(row: ImportRow): string {
+  return `${lookupKeyForRow(row)}:${row.name?.toLowerCase()}`;
+}
+
 /**
  * Finds the printing for each row. It looks in the database first.
  * Then it asks Scryfall for the printings that are not stored.
@@ -143,8 +162,10 @@ export async function resolveImportRows(
   deps: ResolveDeps,
   onProgress?: (progress: ResolveProgress) => void,
 ): Promise<RowResolution[]> {
+  const prepared = await addSetCodes(rows, deps.listSets);
+  const usable = prepared.flatMap(({ row, error }) => (error ? [] : [row]));
   const uniqueKeys = new Map<string, LookupKey>();
-  for (const row of rows) {
+  for (const row of usable) {
     const key = lookupKeyForRow(row);
     if (!uniqueKeys.has(key)) uniqueKeys.set(key, toLookupKey(row));
   }
@@ -208,8 +229,33 @@ export async function resolveImportRows(
     onProgress?.({ stage: 'scryfall', done, total });
   }
 
-  return rows.map((row): RowResolution => {
+  // A number from a file with set names can be wrong. Then search by name in the set.
+  // An alternate art has no search, because the search can find the usual art.
+  const searches = new Map<string, ImportRow>();
+  for (const row of usable) {
+    if (!row.setName || !row.name || row.alternateArt) continue;
     const printing = resolved.get(lookupKeyForRow(row));
+    if (!printing || !namesMatch(row.name, printing.name)) {
+      searches.set(nameSearchKey(row), row);
+    }
+  }
+
+  const searched = new Map<string, NameMatch>();
+  const searchTotal = total + searches.size;
+  for (const [key, row] of searches) {
+    const query = nameInSetQuery(row.name as string, row.set);
+    searched.set(key, pickOnlyPrinting(await deps.searchPrintings(query, row.language), row));
+    done += 1;
+    onProgress?.({ stage: 'scryfall', done, total: searchTotal });
+  }
+
+  return prepared.map(({ row, error }): RowResolution => {
+    if (error) return { row, error };
+
+    const match = row.setName ? searched.get(nameSearchKey(row)) : undefined;
+    if (match && 'error' in match) return { row, error: match.error };
+
+    const printing = match ? fromScryfall(match.card) : resolved.get(lookupKeyForRow(row));
     if (!printing) return { row, error: notFoundMessage(row) };
     // A wrong collector number in the file can point to another card.
     if (!row.scryfallId && row.name && !namesMatch(row.name, printing.name)) {

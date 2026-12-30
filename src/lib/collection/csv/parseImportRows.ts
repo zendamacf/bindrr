@@ -18,6 +18,10 @@ export type ImportRow = {
   scryfallId: string | null;
   /** The card name in the file of another app. The found printing must have this name. */
   name?: string;
+  /** The set name, for a file that has no set codes. `set` is empty until it is looked up. */
+  setName?: string;
+  /** The file marks the printing as alternate art. */
+  alternateArt?: true;
 };
 
 export type ImportRowError = { line: number; reason: string };
@@ -59,7 +63,7 @@ export function parseImportRows(text: string, requested?: ImportFormat): ParseIm
 
   const header = records[0].fields.map(normalizeHeader);
   const format = requested ?? detectFormat(header);
-  const { columns, toLanguageCode } = FORMATS[format];
+  const { columns, toLanguageCode, setIsName, missingColumnsHint } = FORMATS[format];
   const isOtherApp = format !== 'bindrr';
   const column = (name: string | undefined) => (name ? header.indexOf(normalizeHeader(name)) : -1);
 
@@ -72,7 +76,8 @@ export function parseImportRows(text: string, requested?: ImportFormat): ParseIm
     quantityIdx < 0 && columns.quantity,
   ].filter(Boolean);
   if (missing.length > 0) {
-    return { ...empty, format, fatal: `Missing required column: ${missing.join(', ')}.` };
+    const hint = missingColumnsHint ? ` ${missingColumnsHint}` : '';
+    return { ...empty, format, fatal: `Missing required column: ${missing.join(', ')}.${hint}` };
   }
 
   const languageIdx = column(columns.language);
@@ -82,6 +87,7 @@ export function parseImportRows(text: string, requested?: ImportFormat): ParseIm
   const scryfallIdIdx = column(columns.scryfallId);
   const nameIdx = column(columns.name);
   const proxyIdx = column(columns.proxy);
+  const noteIdx = column(columns.note);
 
   const dataRecords = records.slice(1);
   if (dataRecords.length > IMPORT_MAX_ROWS) {
@@ -140,8 +146,9 @@ export function parseImportRows(text: string, requested?: ImportFormat): ParseIm
       continue;
     }
 
+    const note = cell(noteIdx).toLowerCase();
     const finish = parseFinish({
-      finish: cell(finishIdx),
+      finish: note.includes('foil etched') ? 'etched' : cell(finishIdx),
       foil: cell(foilIdx),
       etched: cell(etchedIdx),
     });
@@ -153,8 +160,10 @@ export function parseImportRows(text: string, requested?: ImportFormat): ParseIm
     const name = isOtherApp ? cell(nameIdx) : '';
     rows.push({
       ...(name && { name }),
+      ...(setIsName && { setName: cell(setIdx) }),
+      ...(note.includes('alternate art') && { alternateArt: true as const }),
       line,
-      set,
+      set: setIsName ? '' : set,
       collectorNumber,
       language,
       finish: finish.value,

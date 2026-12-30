@@ -212,9 +212,9 @@ export function ImportCsvModal({ opened, onClose, isMobile }: ImportCsvModalProp
         {step === 'input' && (
           <>
             <Text size="sm" c="dimmed">
-              Use a CSV export from ManaBox, Moxfield or Archidekt, or your own file with the
-              columns <b>set</b>, <b>collector_number</b> and <b>quantity</b>. The import adds to
-              the quantities you have now.
+              Use a CSV export from ManaBox, Moxfield, Archidekt or Deckbox, or your own file with
+              the columns <b>set</b>, <b>collector_number</b> and <b>quantity</b>. The import adds
+              to the quantities you have now.
             </Text>
             <Select
               label="Format"

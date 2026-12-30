@@ -18,6 +18,14 @@ describe('scryfall throttle', () => {
     vi.useRealTimers();
   });
 
+  it('waits longer after a request to a slower endpoint', async () => {
+    const begin = Date.now();
+    await waitForScryfallSlot(500);
+    const next = waitForScryfallSlot().then(() => Date.now() - begin);
+    await vi.advanceTimersByTimeAsync(500);
+    expect(await next).toBe(500);
+  });
+
   it('starts the first request at once and spaces the next ones', async () => {
     const starts: number[] = [];
     const run = async () => {

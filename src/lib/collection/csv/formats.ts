@@ -1,6 +1,6 @@
 import { isScryfallLanguageCode, SCRYFALL_LANGUAGES } from '../../scryfall/languages';
 
-export const IMPORT_FORMATS = ['bindrr', 'manabox', 'moxfield', 'archidekt'] as const;
+export const IMPORT_FORMATS = ['bindrr', 'manabox', 'moxfield', 'archidekt', 'deckbox'] as const;
 
 export type ImportFormat = (typeof IMPORT_FORMATS)[number];
 
@@ -18,7 +18,8 @@ type ColumnKey =
   | 'etched'
   | 'scryfallId'
   | 'name'
-  | 'proxy';
+  | 'proxy'
+  | 'note';
 
 export type FormatDefinition = {
   label: string;
@@ -27,6 +28,10 @@ export type FormatDefinition = {
     Record<'set' | 'collectorNumber' | 'quantity', string>;
   /** Columns that only this format has, together. Used to detect the format. */
   signature: string[];
+  /** The set column holds the name of the set, not its code. */
+  setIsName?: boolean;
+  /** More help for a file that does not have the required columns. */
+  missingColumnsHint?: string;
   /** Returns the Scryfall language code, or null if the value is not known. */
   toLanguageCode: (value: string) => string | null;
 };
@@ -105,6 +110,25 @@ export const FORMATS: Record<ImportFormat, FormatDefinition> = {
     },
     signature: ['Quantity', 'Edition Code', 'Finish'],
     toLanguageCode: (value) => fromScryfallCode(value, { jp: 'ja', cs: 'zhs' }),
+  },
+  deckbox: {
+    label: 'Deckbox',
+    columns: {
+      set: 'Edition',
+      collectorNumber: 'Card Number',
+      quantity: 'Count',
+      language: 'Language',
+      // The `Foil` column is empty or foil. An etched card has a note too.
+      finish: 'Foil',
+      name: 'Name',
+      note: 'Printing Note',
+    },
+    // Also matches a Deckbox list export, so that the user sees which columns are missing.
+    // It is the last format, after all formats that have more specific columns.
+    signature: ['Count', 'Name'],
+    setIsName: true,
+    missingColumnsHint: 'Export your Deckbox inventory with these columns, not a list or deck.',
+    toLanguageCode: fromLanguageName,
   },
 };
 

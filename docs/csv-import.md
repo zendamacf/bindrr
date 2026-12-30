@@ -8,17 +8,17 @@ You can use an export from another app, or a file in the bindrr format.
 
 ### Exports from other apps
 
-The app reads collection exports from ManaBox, Moxfield and Archidekt. It finds the format from the header line. If it finds the wrong format, select the format in the **Format** list.
+The app reads collection exports from ManaBox, Moxfield, Archidekt and Deckbox. It finds the format from the header line. If it finds the wrong format, select the format in the **Format** list.
 
-| Data             | ManaBox            | Moxfield           | Archidekt          |
-| ---------------- | ------------------ | ------------------ | ------------------ |
-| Set code         | `Set code`         | `Edition`          | `Edition Code`     |
-| Collector number | `Collector number` | `Collector Number` | `Collector Number` |
-| Quantity         | `Quantity`         | `Count`            | `Quantity`         |
-| Language         | `Language`         | `Language`         | `Language`         |
-| Finish           | `Foil`             | `Foil`             | `Finish`           |
-| Card name        | `Name`             | `Name`             | `Name`             |
-| Scryfall card ID | `Scryfall ID`      | none               | `Scryfall ID`      |
+| Data             | ManaBox            | Moxfield           | Archidekt          | Deckbox          |
+| ---------------- | ------------------ | ------------------ | ------------------ | ---------------- |
+| Set code         | `Set code`         | `Edition`          | `Edition Code`     | `Edition` (name) |
+| Collector number | `Collector number` | `Collector Number` | `Collector Number` | `Card Number`    |
+| Quantity         | `Quantity`         | `Count`            | `Quantity`         | `Count`          |
+| Language         | `Language`         | `Language`         | `Language`         | `Language`       |
+| Finish           | `Foil`             | `Foil`             | `Finish`           | `Foil`           |
+| Card name        | `Name`             | `Name`             | `Name`             | `Name`           |
+| Scryfall card ID | `Scryfall ID`      | none               | `Scryfall ID`      | none             |
 
 The set code, collector number and quantity columns are required. In Archidekt, you select the columns when you export. Include all the columns in this table. The app finds an Archidekt file from the `Quantity`, `Edition Code` and `Finish` columns. Without a `Language` column, each card is English. Without a `Finish` column, each card is nonfoil.
 
@@ -27,6 +27,7 @@ Language values:
 - ManaBox: Scryfall language codes. `zh_CN` means Simplified Chinese.
 - Moxfield: English names, for example `English` or `Japanese`.
 - Archidekt: codes, for example `EN`. `JP` means Japanese and `CS` means Simplified Chinese.
+- Deckbox: English names, for example `English`.
 
 A row with a language value that the app does not know shows an error.
 
@@ -37,7 +38,19 @@ How the app reads these files:
 - The app does not import proxy cards.
 - The app does not keep the condition, purchase price, tags and other columns.
 
-Deckbox files are not supported.
+#### Deckbox
+
+Export your **inventory** and include the columns in the table, and `Printing Note`. A list or deck export does not have these columns.
+
+A Deckbox file names the set, and its collector numbers are not always the Scryfall numbers. The app finds each card this way:
+
+1. It finds the set from the set name. A set name that Scryfall does not use shows an error.
+2. It looks up the collector number.
+3. If the number does not give a card with the same name, it searches for the name in the set. If the set has more than one printing with that name, the row shows an error.
+
+A `Printing Note` with `Foil Etched` means etched. A note with `Alternate Art` means the Scryfall number with a `★`.
+
+In some old sets, a number can give another art of the same card, for example a basic land. Check these cards in the preview.
 
 ### bindrr file format
 
