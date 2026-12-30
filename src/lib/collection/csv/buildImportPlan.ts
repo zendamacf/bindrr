@@ -88,6 +88,7 @@ export async function buildImportPlan(
   deps: PlanDeps = defaultPlanDeps(),
   onProgress?: (progress: ImportProgress) => void,
   format?: ImportFormat,
+  signal?: AbortSignal,
 ): Promise<ImportPlan> {
   onProgress?.({ stage: 'parse', done: 0, total: 1 });
   const parsed = parseImportRows(text, format);
@@ -95,8 +96,11 @@ export async function buildImportPlan(
   if (parsed.fatal)
     return { fatal: parsed.fatal, entries: [], errors: [], rowCount: 0, format: parsed.format };
 
-  const resolutions = await resolveImportRows(parsed.rows, deps.resolve, (progress) =>
-    onProgress?.(progress),
+  const resolutions = await resolveImportRows(
+    parsed.rows,
+    deps.resolve,
+    (progress) => onProgress?.(progress),
+    signal,
   );
 
   const errors: ImportRowError[] = [...parsed.errors];

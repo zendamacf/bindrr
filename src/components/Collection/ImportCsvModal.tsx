@@ -56,6 +56,8 @@ function progressLabel({ stage, done, total }: ImportProgressUpdate): string {
     case 'lookup':
     case 'scryfall':
       return `Looking up cards… ${done} of ${total}`;
+    case 'search':
+      return `Searching by card name… ${done} of ${total}`;
     case 'collection':
       return 'Checking your collection…';
     case 'commit':
@@ -64,7 +66,7 @@ function progressLabel({ stage, done, total }: ImportProgressUpdate): string {
 }
 
 function isDeterminate(stage: ImportProgressUpdate['stage']): boolean {
-  return stage === 'lookup' || stage === 'scryfall' || stage === 'commit';
+  return stage !== 'parse' && stage !== 'collection';
 }
 
 type ImportCsvModalProps = {

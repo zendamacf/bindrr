@@ -4,7 +4,7 @@ import type { ImportRowError } from './parseImportRows';
 
 export type { ImportRowError };
 
-export type ImportStage = 'parse' | 'lookup' | 'scryfall' | 'collection' | 'commit';
+export type ImportStage = 'parse' | 'lookup' | 'scryfall' | 'search' | 'collection' | 'commit';
 
 export type ImportPreviewEntry = {
   lines: number[];

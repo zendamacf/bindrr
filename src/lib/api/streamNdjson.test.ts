@@ -63,6 +63,30 @@ describe('streamNdjson', () => {
     expect(steps).toEqual(['saved']);
   });
 
+  it('lets a handler stop when the client closes the connection', async () => {
+    const onError = vi.fn();
+    let release: () => void = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let stopped = false;
+    const response = streamNdjson<Event>(
+      async (_send, signal) => {
+        await gate;
+        stopped = signal.aborted;
+        signal.throwIfAborted();
+      },
+      { onError },
+    );
+
+    await response.body?.cancel();
+    release();
+    await new Promise((resolve) => setTimeout(resolve));
+
+    expect(stopped).toBe(true);
+    expect(onError).not.toHaveBeenCalled();
+  });
+
   it('does not report an error when the client closed the connection', async () => {
     const onError = vi.fn();
     let release: () => void = () => {};

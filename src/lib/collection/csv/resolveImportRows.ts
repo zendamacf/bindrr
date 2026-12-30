@@ -65,7 +65,11 @@ export type LookupKey =
   | { key: string; scryfallId: string }
   | { key: string; set: string; collectorNumber: string; language: string };
 
-export type ResolveProgress = { stage: 'lookup' | 'scryfall'; done: number; total: number };
+export type ResolveProgress = {
+  stage: 'lookup' | 'scryfall' | 'search';
+  done: number;
+  total: number;
+};
 
 export const defaultResolveDeps = (
   findStoredPrintings: ResolveDeps['findStoredPrintings'],
@@ -138,10 +142,17 @@ function notFoundMessage(row: ImportRow): string {
 
 /**
  * Compares card names from another app with names from Scryfall. Apps write the
- * faces of a card with `//` or `/`, and some write only the front face.
+ * faces of a card with `//` or `/`, some write only the front face, and a file can
+ * write a name without its accents.
  */
 function namesMatch(fileName: string, cardName: string): boolean {
-  const faces = (name: string) => name.toLowerCase().split(/\s+\/{1,2}\s+/);
+  const faces = (name: string) =>
+    name
+      .normalize('NFD')
+      .replace(/\p{M}/gu, '')
+      .replace(/[‘’]/g, "'")
+      .toLowerCase()
+      .split(/\s+\/{1,2}\s+/);
   const a = faces(fileName);
   const b = faces(cardName);
   if (a.length > 1 && b.length > 1) return a.join('//') === b.join('//');
@@ -161,6 +172,8 @@ export async function resolveImportRows(
   rows: ImportRow[],
   deps: ResolveDeps,
   onProgress?: (progress: ResolveProgress) => void,
+  /** Stops the requests to Scryfall when nobody waits for the result. */
+  signal?: AbortSignal,
 ): Promise<RowResolution[]> {
   const prepared = await addSetCodes(rows, deps.listSets);
   const usable = prepared.flatMap(({ row, error }) => (error ? [] : [row]));
@@ -200,6 +213,7 @@ export async function resolveImportRows(
   let done = resolved.size;
 
   for (let offset = 0; offset < batchable.length; offset += SCRYFALL_COLLECTION_BATCH_SIZE) {
+    signal?.throwIfAborted();
     const chunk = batchable.slice(offset, offset + SCRYFALL_COLLECTION_BATCH_SIZE);
     const cards = await deps.fetchByIdentifiers(chunk.map((item) => item.identifier));
 
@@ -223,6 +237,7 @@ export async function resolveImportRows(
   }
 
   for (const entry of single) {
+    signal?.throwIfAborted();
     const card = await deps.fetchBySetNumberLang(entry.set, entry.collectorNumber, entry.language);
     if (card) resolved.set(entry.key, fromScryfall(card));
     done += 1;
@@ -241,13 +256,22 @@ export async function resolveImportRows(
   }
 
   const searched = new Map<string, NameMatch>();
-  const searchTotal = total + searches.size;
+  let searchesDone = 0;
   for (const [key, row] of searches) {
+    signal?.throwIfAborted();
     const query = nameInSetQuery(row.name as string, row.set);
     searched.set(key, pickOnlyPrinting(await deps.searchPrintings(query, row.language), row));
-    done += 1;
-    onProgress?.({ stage: 'scryfall', done, total: searchTotal });
+    searchesDone += 1;
+    onProgress?.({ stage: 'search', done: searchesDone, total: searches.size });
   }
+
+  // A printing that the search found can be stored already. Its database ID is
+  // necessary to show how many the user owns.
+  const searchedKeys = [...searched.values()].flatMap((match) =>
+    'card' in match ? [{ key: `id:${match.card.id}`, scryfallId: match.card.id }] : [],
+  );
+  const searchedStored =
+    searchedKeys.length > 0 ? await deps.findStoredPrintings(searchedKeys) : new Map();
 
   return prepared.map(({ row, error }): RowResolution => {
     if (error) return { row, error };
@@ -255,7 +279,12 @@ export async function resolveImportRows(
     const match = row.setName ? searched.get(nameSearchKey(row)) : undefined;
     if (match && 'error' in match) return { row, error: match.error };
 
-    const printing = match ? fromScryfall(match.card) : resolved.get(lookupKeyForRow(row));
+    const printing = match
+      ? {
+          ...fromScryfall(match.card),
+          printingId: searchedStored.get(`id:${match.card.id}`)?.printingId ?? null,
+        }
+      : resolved.get(lookupKeyForRow(row));
     if (!printing) return { row, error: notFoundMessage(row) };
     // A wrong collector number in the file can point to another card.
     if (!row.scryfallId && row.name && !namesMatch(row.name, printing.name)) {

@@ -61,6 +61,19 @@ function deps(overrides: Partial<ResolveDeps> = {}): ResolveDeps {
 }
 
 describe('resolveImportRows', () => {
+  it('accepts a name without its accents', async () => {
+    const r = row({ name: 'Lim-Dul’s Vault' });
+    const d = deps({
+      findStoredPrintings: vi
+        .fn()
+        .mockResolvedValue(new Map([[lookupKeyForRow(r), stored({ name: "Lim-Dûl's Vault" })]])),
+    });
+
+    const [result] = await resolveImportRows([r], d);
+
+    expect(result).toHaveProperty('printing');
+  });
+
   it('rejects a row when the found card has another name', async () => {
     const r = row({ set: 'lea', collectorNumber: '162', name: 'Lightning Bolt' });
     const d = deps({
@@ -160,6 +173,46 @@ describe('resolveImportRows', () => {
 });
 
 describe('resolveImportRows with set names', () => {
+  it('uses the database ID of a stored printing that the search found', async () => {
+    const found = card({ name: 'Lightning Bolt', collector_number: '161' });
+    const d = deps({
+      searchPrintings: vi.fn().mockResolvedValue([found]),
+      findStoredPrintings: vi
+        .fn()
+        .mockImplementation(async (keys: { key: string }[]) =>
+          keys[0].key === `id:${found.id}`
+            ? new Map([[keys[0].key, stored({ printingId: 42 })]])
+            : new Map(),
+        ),
+    });
+
+    const [result] = await resolveImportRows(
+      [row({ set: '', setName: 'Alpha', name: 'Lightning Bolt', collectorNumber: '162' })],
+      d,
+    );
+
+    expect(result).toMatchObject({ printing: { printingId: 42 } });
+  });
+
+  it('counts the name searches as their own stage', async () => {
+    const onProgress = vi.fn();
+
+    await resolveImportRows(
+      [row({ set: '', setName: 'Alpha', name: 'Lightning Bolt' })],
+      deps(),
+      onProgress,
+    );
+
+    expect(onProgress).toHaveBeenLastCalledWith({ stage: 'search', done: 1, total: 1 });
+  });
+
+  it('sends no more requests after the signal aborts', async () => {
+    const d = deps();
+
+    await expect(resolveImportRows([row()], d, undefined, AbortSignal.abort())).rejects.toThrow();
+    expect(d.fetchByIdentifiers).not.toHaveBeenCalled();
+  });
+
   const deckbox = (overrides: Partial<ImportRow> = {}) =>
     row({ set: '', setName: 'Alpha', name: 'Lightning Bolt', ...overrides });
   const bolt = card({ name: 'Lightning Bolt', collector_number: '161' });
