@@ -26,6 +26,8 @@ function planDeps(owned: Map<string, number> = new Map()): PlanDeps {
         .mockImplementation(async () => new Map([['sn:lea:232:en', stored]])),
       fetchByIdentifiers: vi.fn().mockResolvedValue([]),
       fetchBySetNumberLang: vi.fn().mockResolvedValue(null),
+      listSets: vi.fn().mockResolvedValue([]),
+      searchPrintings: vi.fn().mockResolvedValue([]),
     },
     findOwnedQuantities: vi.fn().mockResolvedValue(owned),
   };

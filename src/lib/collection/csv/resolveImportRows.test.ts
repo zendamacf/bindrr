@@ -54,6 +54,8 @@ function deps(overrides: Partial<ResolveDeps> = {}): ResolveDeps {
     findStoredPrintings: vi.fn().mockResolvedValue(new Map()),
     fetchByIdentifiers: vi.fn().mockResolvedValue([]),
     fetchBySetNumberLang: vi.fn().mockResolvedValue(null),
+    listSets: vi.fn().mockResolvedValue([{ object: 'set', code: 'lea', name: 'Alpha' }]),
+    searchPrintings: vi.fn().mockResolvedValue([]),
     ...overrides,
   };
 }
@@ -154,5 +156,57 @@ describe('resolveImportRows', () => {
 
     expect(d.fetchByIdentifiers).toHaveBeenCalledTimes(2);
     expect(progress).toHaveBeenLastCalledWith({ stage: 'scryfall', done: 80, total: 80 });
+  });
+});
+
+describe('resolveImportRows with set names', () => {
+  const deckbox = (overrides: Partial<ImportRow> = {}) =>
+    row({ set: '', setName: 'Alpha', name: 'Lightning Bolt', ...overrides });
+  const bolt = card({ name: 'Lightning Bolt', collector_number: '161' });
+
+  it('searches by name when the number is of another card', async () => {
+    const d = deps({
+      fetchByIdentifiers: vi
+        .fn()
+        .mockResolvedValue([card({ name: 'Mana Flare', collector_number: '162' })]),
+      searchPrintings: vi.fn().mockResolvedValue([bolt]),
+    });
+
+    const [result] = await resolveImportRows([deckbox({ collectorNumber: '162' })], d);
+
+    expect(d.searchPrintings).toHaveBeenCalledWith('!"Lightning Bolt" set:lea', 'en');
+    expect(result).toMatchObject({ printing: { collectorNumber: '161' } });
+  });
+
+  it('reports a name that has more than one printing in the set', async () => {
+    const d = deps({ searchPrintings: vi.fn().mockResolvedValue([bolt, bolt]) });
+
+    const [result] = await resolveImportRows([deckbox()], d);
+
+    expect(result).toMatchObject({ error: expect.stringContaining('2 printings') });
+  });
+
+  it('reports a card that the search does not find', async () => {
+    const [result] = await resolveImportRows([deckbox()], deps());
+    expect(result).toMatchObject({ error: expect.stringContaining('Card not found') });
+  });
+
+  it('reports an unknown set without a lookup', async () => {
+    const d = deps();
+
+    const [result] = await resolveImportRows([deckbox({ setName: 'Nope' })], d);
+
+    expect(result).toMatchObject({ error: 'Unknown set "Nope".' });
+    expect(d.searchPrintings).not.toHaveBeenCalled();
+    expect(d.fetchByIdentifiers).not.toHaveBeenCalled();
+  });
+
+  it('looks up alternate art with a star and does not search for the usual art', async () => {
+    const d = deps();
+
+    await resolveImportRows([deckbox({ collectorNumber: '74', alternateArt: true })], d);
+
+    expect(d.fetchByIdentifiers).toHaveBeenCalledWith([{ set: 'lea', collector_number: '74★' }]);
+    expect(d.searchPrintings).not.toHaveBeenCalled();
   });
 });

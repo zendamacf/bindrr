@@ -76,6 +76,20 @@ export async function scryfallGetSetByCode(setCode: string): Promise<ScryfallSet
   return (await res.json()) as ScryfallSet;
 }
 
+export async function scryfallListSets(): Promise<ScryfallSet[]> {
+  const res = await fetch('https://api.scryfall.com/sets', {
+    headers: scryfallRequestHeaders(),
+  });
+  if (res.status === 429) {
+    throw new ScryfallRateLimitError(retryAfterMsFromHeader(res.headers.get('retry-after')));
+  }
+  if (!res.ok) {
+    console.error(await res.json());
+    throw new Error('Scryfall list sets failed');
+  }
+  return ((await res.json()) as { data: ScryfallSet[] }).data;
+}
+
 type ScryfallSearchResponse = {
   object: 'list';
   total_cards: number;
@@ -99,6 +113,9 @@ export async function scryfallSearchPrints(
 
   // Scryfall returns 404 for not_found queries; treat as empty results.
   if (res.status === 404) return [];
+  if (res.status === 429) {
+    throw new ScryfallRateLimitError(retryAfterMsFromHeader(res.headers.get('retry-after')));
+  }
   if (!res.ok) {
     console.error(await res.json());
     throw new Error('Scryfall search failed');

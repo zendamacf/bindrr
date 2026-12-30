@@ -19,7 +19,7 @@ describe('readCsvBody', () => {
     const known = await readCsvBody(request(JSON.stringify({ csv: 'a', format: 'manabox' })));
     expect(known).toEqual({ csv: 'a', format: 'manabox' });
 
-    const unknown = await readCsvBody(request(JSON.stringify({ csv: 'a', format: 'deckbox' })));
+    const unknown = await readCsvBody(request(JSON.stringify({ csv: 'a', format: 'tappedout' })));
     expect('response' in unknown && unknown.response.status).toBe(400);
   });
 
