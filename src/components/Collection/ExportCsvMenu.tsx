@@ -45,6 +45,10 @@ export function ExportCsvMenu({ path, filters, umamiEvent, testId }: ExportCsvMe
           data={FORMAT_OPTIONS}
           value={format}
           onChange={(event) => setFormat(event.currentTarget.value as ImportFormat)}
+          // The menu moves the focus on the arrow keys. Here they change the format.
+          onKeyDown={(event) => {
+            if (event.key === 'ArrowUp' || event.key === 'ArrowDown') event.stopPropagation();
+          }}
           px="xs"
           pb="xs"
           data-testid={`${testId}-format`}

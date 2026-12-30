@@ -102,6 +102,7 @@ describe('POST /api/collection/import/preview', () => {
       undefined,
       expect.any(Function),
       undefined,
+      expect.any(AbortSignal),
     );
     expect(events[0]).toEqual({ type: 'progress', stage: 'lookup', done: 1, total: 2 });
     expect(events[1]).toEqual({
