@@ -1,5 +1,11 @@
 # bindrr
 
+## 3.6.3
+
+### Patch Changes
+
+- f567edb: Show the app version in the account menu.
+
 ## 3.6.2
 
 ### Patch Changes
