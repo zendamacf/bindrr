@@ -53,6 +53,8 @@ export function AccountMenu({ user }: AccountMenuProps) {
         >
           Log out
         </Menu.Item>
+        <Menu.Divider />
+        <Menu.Label>bindrr v{process.env.APP_VERSION}</Menu.Label>
       </Menu.Dropdown>
     </Menu>
   );

@@ -1,9 +1,13 @@
 import { withSentryConfig } from '@sentry/nextjs/config';
 import type { NextConfig } from 'next';
+import packageJson from './package.json';
 import { routes } from './src/routes';
 
 const nextConfig: NextConfig = {
   output: 'standalone',
+  env: {
+    APP_VERSION: packageJson.version,
+  },
   images: {
     remotePatterns: [
       {
