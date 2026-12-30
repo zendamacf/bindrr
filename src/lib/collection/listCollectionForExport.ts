@@ -20,6 +20,7 @@ export function listCollectionForExport(
           id: collection_printings.id,
           name: cards.name,
           setCode: card_sets.code,
+          setName: card_sets.name,
           collectorNumber: printings.collectornumber,
           quantity: collection_printings.quantity,
           language: printings.language,
@@ -37,6 +38,7 @@ export function listCollectionForExport(
     (row) => ({
       name: row.name,
       setCode: row.setCode,
+      setName: row.setName,
       collectorNumber: row.collectorNumber,
       quantity: row.quantity,
       language: normalizeScryfallLanguageCode(row.language),

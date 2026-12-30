@@ -124,6 +124,7 @@ describe('CSV export database code', () => {
         {
           name: bolt.card.name,
           setCode: set.code,
+          setName: 'Export Set',
           collectorNumber: '161',
           quantity: 3,
           language: 'en',
@@ -133,6 +134,7 @@ describe('CSV export database code', () => {
         {
           name: bolt.card.name,
           setCode: set.code,
+          setName: 'Export Set',
           collectorNumber: '161',
           quantity: 1,
           language: 'en',
@@ -142,6 +144,7 @@ describe('CSV export database code', () => {
         {
           name: ja.card.name,
           setCode: set.code,
+          setName: 'Export Set',
           collectorNumber: '2',
           quantity: 2,
           language: 'ja',
@@ -217,6 +220,7 @@ describe('CSV export database code', () => {
         {
           name: specific.card.name,
           setCode: set.code,
+          setName: 'Export Set',
           collectorNumber: '1',
           quantity: 2,
           language: 'en',
@@ -226,6 +230,7 @@ describe('CSV export database code', () => {
         {
           name: anyCard.name,
           setCode: '',
+          setName: '',
           collectorNumber: '',
           quantity: 4,
           language: '',

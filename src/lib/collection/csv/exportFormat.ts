@@ -1,3 +1,5 @@
+import type { ImportFormat } from './formats';
+
 // Same column names as the import, so a collection export can be imported again.
 // The import ignores `name`; it is there for people who read the file.
 export const EXPORT_COLUMNS = [
@@ -18,6 +20,7 @@ export type ExportRow = {
   name: string;
   /** Empty for a wishlist entry for any printing, because it has no printing. */
   setCode: string;
+  setName: string;
   collectorNumber: string;
   quantity: number;
   /** Empty for a wishlist entry for any printing, because it has no printing. */
@@ -45,8 +48,13 @@ export function exportRowFields(row: ExportRow): string[] {
   ];
 }
 
-export function exportFilename(kind: ExportKind, now: Date = new Date()): string {
-  return `bindrr-${kind}-${now.toISOString().slice(0, 10)}.csv`;
+export function exportFilename(
+  kind: ExportKind,
+  now: Date = new Date(),
+  format: ImportFormat = 'bindrr',
+): string {
+  const app = format === 'bindrr' ? '' : `-${format}`;
+  return `bindrr-${kind}${app}-${now.toISOString().slice(0, 10)}.csv`;
 }
 
 /**

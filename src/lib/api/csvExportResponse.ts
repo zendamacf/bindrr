@@ -1,11 +1,7 @@
 import { logApiError } from '@/lib/api/errors';
-import {
-  EXPORT_COLUMNS,
-  type ExportKind,
-  type ExportRow,
-  exportFilename,
-  exportRowFields,
-} from '@/lib/collection/csv/exportFormat';
+import { type ExportKind, type ExportRow, exportFilename } from '@/lib/collection/csv/exportFormat';
+import { EXPORT_WRITERS } from '@/lib/collection/csv/exportWriters';
+import type { ImportFormat } from '@/lib/collection/csv/formats';
 import { csvLine } from '@/lib/collection/csv/serializeCsv';
 
 // Excel reads a CSV without a byte order mark as a legacy code page and breaks non-ASCII names.
@@ -20,7 +16,10 @@ export function csvExportResponse(params: {
   kind: ExportKind;
   userId: number;
   batches: AsyncIterable<ExportRow[]>;
+  format?: ImportFormat;
 }): Response {
+  const format = params.format ?? 'bindrr';
+  const writer = EXPORT_WRITERS[format];
   const encoder = new TextEncoder();
   const iterator = params.batches[Symbol.asyncIterator]();
   let headerSent = false;
@@ -29,7 +28,8 @@ export function csvExportResponse(params: {
     async pull(controller) {
       if (!headerSent) {
         headerSent = true;
-        controller.enqueue(encoder.encode(UTF8_BOM + csvLine(EXPORT_COLUMNS)));
+        const mark = writer.byteOrderMark ? UTF8_BOM : '';
+        controller.enqueue(encoder.encode(mark + csvLine(writer.columns)));
         return;
       }
       try {
@@ -39,7 +39,7 @@ export function csvExportResponse(params: {
           return;
         }
         controller.enqueue(
-          encoder.encode(value.map((row) => csvLine(exportRowFields(row))).join('')),
+          encoder.encode(value.map((row) => csvLine(writer.fields(row))).join('')),
         );
       } catch (error) {
         logApiError(error, {
@@ -58,7 +58,7 @@ export function csvExportResponse(params: {
   return new Response(stream, {
     headers: {
       'content-type': 'text/csv; charset=utf-8',
-      'content-disposition': `attachment; filename="${exportFilename(params.kind)}"`,
+      'content-disposition': `attachment; filename="${exportFilename(params.kind, new Date(), format)}"`,
       'cache-control': 'no-store',
     },
   });

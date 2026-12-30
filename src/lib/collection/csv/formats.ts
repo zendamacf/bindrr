@@ -79,7 +79,7 @@ export const FORMATS: Record<ImportFormat, FormatDefinition> = {
       name: 'Name',
       proxy: 'Proxy',
     },
-    signature: ['ManaBox ID'],
+    signature: ['Set code', 'Collector number', 'Foil'],
     toLanguageCode: (value) => fromScryfallCode(value, { zh_cn: 'zhs' }),
   },
   moxfield: {

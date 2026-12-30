@@ -8,6 +8,7 @@ vi.mock('@/lib/api/errors', () => ({ logApiError }));
 const row: ExportRow = {
   name: 'Borborygmos, Enraged',
   setCode: 'DGM',
+  setName: "Dragon's Maze",
   collectorNumber: '58',
   quantity: 2,
   language: 'en',
@@ -41,6 +42,19 @@ describe('csvExportResponse', () => {
     expect(new TextDecoder().decode(bytes.slice(3))).toBe(
       `name,set,collector_number,quantity,language,finish,scryfall_id\r\n${line}${line}`,
     );
+  });
+
+  it('writes the format of another app without a byte order mark', async () => {
+    const response = csvExportResponse({
+      kind: 'collection',
+      userId: 1,
+      batches: batches([row]),
+      format: 'moxfield',
+    });
+
+    expect(response.headers.get('content-disposition')).toMatch(/bindrr-collection-moxfield-/);
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    expect(new TextDecoder().decode(bytes.slice(0, 5))).toBe('Count');
   });
 
   it('logs the error and fails the stream when reading rows fails', async () => {
