@@ -113,7 +113,7 @@ export async function getCollectionAnalytics(
   const windowDays = params.days ?? COLLECTION_ANALYTICS_DEFAULT_DAYS;
   const { currencyCode, rate } = await getExchangeRateForCode(params.currencyCode);
 
-  const [totals] = await db
+  const totalsQuery = db
     .select({
       totalCards: sql<number>`coalesce(sum(${collection_printings.quantity}), 0)::int`,
       totalValueUsd: sql<string>`coalesce(sum(${collection_printings.quantity} * (${unitPriceSql})), 0)`,
@@ -122,7 +122,7 @@ export async function getCollectionAnalytics(
     .innerJoin(printings, eq(collection_printings.printing_id, printings.id))
     .where(eq(collection_printings.user_id, params.userId));
 
-  const bySetRows = await db
+  const bySetQuery = db
     .select({
       key: card_sets.code,
       label: card_sets.name,
@@ -135,7 +135,7 @@ export async function getCollectionAnalytics(
     .where(eq(collection_printings.user_id, params.userId))
     .groupBy(card_sets.id, card_sets.code, card_sets.name);
 
-  const byRarityRows = await db
+  const byRarityQuery = db
     .select({
       key: printings.rarity,
       label: sql<string | null>`null`,
@@ -147,7 +147,7 @@ export async function getCollectionAnalytics(
     .where(eq(collection_printings.user_id, params.userId))
     .groupBy(printings.rarity);
 
-  const byFinishRows = await db
+  const byFinishQuery = db
     .select({
       key: finishKeySql,
       label: sql<string | null>`null`,
@@ -159,7 +159,7 @@ export async function getCollectionAnalytics(
     .where(eq(collection_printings.user_id, params.userId))
     .groupBy(finishKeySql);
 
-  const holdingsRows = await db
+  const holdingsQuery = db
     .select({
       printingId: printings.id,
       quantity: collection_printings.quantity,
@@ -169,6 +169,14 @@ export async function getCollectionAnalytics(
     .from(collection_printings)
     .innerJoin(printings, eq(collection_printings.printing_id, printings.id))
     .where(eq(collection_printings.user_id, params.userId));
+
+  const [[totals], bySetRows, byRarityRows, byFinishRows, holdingsRows] = await Promise.all([
+    totalsQuery,
+    bySetQuery,
+    byRarityQuery,
+    byFinishQuery,
+    holdingsQuery,
+  ]);
 
   const holdings: PortfolioHolding[] = holdingsRows.map((row) => ({
     printingId: row.printingId,

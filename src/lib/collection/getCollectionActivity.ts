@@ -37,14 +37,14 @@ export async function getCollectionActivity(
   const offset = (page - 1) * COLLECTION_PAGE_SIZE;
   const where = buildWhere(params.userId, params);
 
-  const [aggregate] = await db
+  const aggregateQuery = db
     .select({ rowCount: sql<number>`count(*)::int` })
     .from(collection_logs)
     .innerJoin(printings, eq(collection_logs.printing_id, printings.id))
     .innerJoin(cards, eq(printings.card_id, cards.id))
     .where(where);
 
-  const rows = await db
+  const rowsQuery = db
     .select({
       id: collection_logs.id,
       change: collection_logs.change,
@@ -64,6 +64,8 @@ export async function getCollectionActivity(
     .orderBy(desc(collection_logs.occurred), desc(collection_logs.id))
     .limit(COLLECTION_PAGE_SIZE)
     .offset(offset);
+
+  const [[aggregate], rows] = await Promise.all([aggregateQuery, rowsQuery]);
 
   const total = aggregate?.rowCount ?? 0;
 
