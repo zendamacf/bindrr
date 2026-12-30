@@ -148,6 +148,8 @@ export default function RootLayout({
     <html lang="en" className={`${display.variable} ${body.variable}`} suppressHydrationWarning>
       <head>
         <ColorSchemeScript defaultColorScheme="auto" />
+        {/* Card art comes from Scryfall, so open that connection early. */}
+        <link rel="preconnect" href="https://cards.scryfall.io" />
       </head>
       <body>
         <MantineProvider theme={theme} defaultColorScheme="auto">
