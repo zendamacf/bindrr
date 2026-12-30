@@ -101,7 +101,7 @@ export async function getWishlist(params: GetWishlistParams): Promise<GetWishlis
   const offset = (page - 1) * pageSize;
   const where = buildWishlistWhere(params);
 
-  const [aggregate] = await db
+  const aggregateQuery = db
     .select({
       rowCount: sql<number>`count(*)::int`,
       total: sql<number>`coalesce(sum(${wishlist_printings.quantity}), 0)::int`,
@@ -112,7 +112,7 @@ export async function getWishlist(params: GetWishlistParams): Promise<GetWishlis
     .innerJoin(cards, eq(printings.card_id, cards.id))
     .where(where);
 
-  const rows = await db
+  const rowsQuery = db
     .select({
       wishlistPrintingId: wishlist_printings.id,
       printingId: printings.id,
@@ -138,6 +138,8 @@ export async function getWishlist(params: GetWishlistParams): Promise<GetWishlis
     .orderBy(...orderBy(sort, sortDesc))
     .limit(pageSize)
     .offset(offset);
+
+  const [[aggregate], rows] = await Promise.all([aggregateQuery, rowsQuery]);
 
   const { currencyCode, rate } = await getExchangeRateForCode(params.currencyCode);
 

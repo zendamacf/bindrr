@@ -92,7 +92,7 @@ export async function getCollection(params: GetCollectionParams): Promise<GetCol
   const offset = (page - 1) * pageSize;
   const where = buildCollectionWhere(params.userId, params);
 
-  const [aggregate] = await db
+  const aggregateQuery = db
     .select({
       rowCount: sql<number>`count(*)::int`,
       total: sql<number>`coalesce(sum(${collection_printings.quantity}), 0)::int`,
@@ -103,7 +103,7 @@ export async function getCollection(params: GetCollectionParams): Promise<GetCol
     .innerJoin(cards, eq(printings.card_id, cards.id))
     .where(where);
 
-  const rows = await db
+  const rowsQuery = db
     .select({
       collectionPrintingId: collection_printings.id,
       printingId: printings.id,
@@ -128,6 +128,8 @@ export async function getCollection(params: GetCollectionParams): Promise<GetCol
     .orderBy(...orderBy(sort, sortDesc))
     .limit(pageSize)
     .offset(offset);
+
+  const [[aggregate], rows] = await Promise.all([aggregateQuery, rowsQuery]);
 
   const trendInputs: PriceTrendInput[] = rows.map((row) => ({
     printingId: row.printingId,

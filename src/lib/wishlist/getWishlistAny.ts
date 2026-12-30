@@ -45,7 +45,7 @@ export async function getWishlistAny(params: {
 
   const cardIds = [...new Set(entries.map((entry) => entry.cardId))];
 
-  const printingRows = await db
+  const printingsQuery = db
     .select({
       printingId: printings.id,
       cardId: printings.card_id,
@@ -63,7 +63,7 @@ export async function getWishlistAny(params: {
     .where(inArray(printings.card_id, cardIds))
     .orderBy(asc(card_sets.released), asc(printings.id));
 
-  const ownedRows = await db
+  const ownedQuery = db
     .select({
       cardId: printings.card_id,
       foil: collection_printings.foil,
@@ -73,6 +73,8 @@ export async function getWishlistAny(params: {
     .from(collection_printings)
     .innerJoin(printings, eq(collection_printings.printing_id, printings.id))
     .where(inArray(printings.card_id, cardIds));
+
+  const [printingRows, ownedRows] = await Promise.all([printingsQuery, ownedQuery]);
 
   const printingsByCard = groupByCardId(printingRows);
   const ownedByCard = groupByCardId(ownedRows);

@@ -60,7 +60,7 @@ export async function getCollectionItem(
 
   if (!row) return null;
 
-  const history = await db
+  const historyQuery = db
     .select({
       id: collection_logs.id,
       change: collection_logs.change,
@@ -85,7 +85,10 @@ export async function getCollectionItem(
   const trendInputs: PriceTrendInput[] = [
     { printingId: row.printingId, foil: row.foil, etched: row.etched },
   ];
-  const trendResults = await getPriceTrendsForPrintingsCached(trendInputs);
+  const [history, trendResults] = await Promise.all([
+    historyQuery,
+    getPriceTrendsForPrintingsCached(trendInputs),
+  ]);
   const priceTrend =
     trendResults[priceTrendKey({ printingId: row.printingId, foil: row.foil, etched: row.etched })];
 
