@@ -1,5 +1,11 @@
 # bindrr
 
+## 3.6.2
+
+### Patch Changes
+
+- 64528b4: Load the collection, wishlist, activity, analytics and card detail views faster by running independent database queries at the same time.
+
 ## 3.6.1
 
 ### Patch Changes
