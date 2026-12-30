@@ -23,7 +23,15 @@ export async function POST(request: Request) {
     async (send) => {
       const onProgress = (progress: ImportProgress) => send({ type: 'progress', ...progress });
 
-      const plan = await buildImportPlan(body.csv, user.id, undefined, onProgress, body.format);
+      const plan = await buildImportPlan(
+        body.csv,
+        user.id,
+        undefined,
+        onProgress,
+        body.format,
+        undefined,
+        body.corrections,
+      );
       if (plan.fatal) {
         send({ type: 'result', fatal: plan.fatal, summary: null });
         return;

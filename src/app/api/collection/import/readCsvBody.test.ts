@@ -23,6 +23,17 @@ describe('readCsvBody', () => {
     expect('response' in unknown && unknown.response.status).toBe(400);
   });
 
+  it('returns the corrections and rejects invalid ones', async () => {
+    const corrections = [
+      { line: 2, scryfallId: '0000579f-7b35-4ed3-b44c-db2a538066fe', finish: 'foil', quantity: 1 },
+    ];
+    const valid = await readCsvBody(request(JSON.stringify({ csv: 'a', corrections })));
+    expect(valid).toEqual({ csv: 'a', corrections });
+
+    const invalid = await readCsvBody(request(JSON.stringify({ csv: 'a', corrections: [{}] })));
+    expect('response' in invalid && invalid.response.status).toBe(400);
+  });
+
   it('returns 400 for invalid JSON, null and a missing csv', async () => {
     for (const body of [
       '{',

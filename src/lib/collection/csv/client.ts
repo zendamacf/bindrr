@@ -1,5 +1,6 @@
 import { apiFetch } from '@/lib/api/fetch';
 import { apiRoutes } from '@/routes';
+import type { ImportCorrection } from './corrections';
 import type { ImportFormat } from './formats';
 import type {
   ImportCommitEvent,
@@ -10,6 +11,9 @@ import type {
 } from './types';
 
 export const SIGN_IN_AGAIN_MESSAGE = 'Your session has ended. Sign in again, then try again.';
+
+/** The import failed before it saved a card, so a second try is safe. */
+export class NothingImportedError extends Error {}
 
 export type ImportProgressUpdate = { stage: ImportStage; done: number; total: number };
 
@@ -46,31 +50,37 @@ async function postImport<TResult>(
   pickResult: (event: { type: string }) => TResult | null,
   signal?: AbortSignal,
   format?: ImportFormat,
+  corrections?: ImportCorrection[],
 ): Promise<TResult> {
   const res = await apiFetch(url, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ csv, format }),
+    body: JSON.stringify({ csv, format, corrections }),
     signal,
   });
 
-  if (res.status === 401) throw new Error(SIGN_IN_AGAIN_MESSAGE);
+  if (res.status === 401) throw new NothingImportedError(SIGN_IN_AGAIN_MESSAGE);
 
   if (!res.ok || !res.body) {
     const body = (await res.json().catch(() => ({}))) as { error?: string };
-    throw new Error(body.error ?? 'The import failed. Try again.');
+    const message = body.error ?? 'The import failed. Try again.';
+    // The server refuses a request with a 4xx status before it starts the import.
+    const refused = res.status >= 400 && res.status < 500;
+    throw refused ? new NothingImportedError(message) : new Error(message);
   }
 
   // When the session has ended, the middleware sends the login page (HTML) and not a stream.
   if (!(res.headers.get('content-type') ?? '').includes('application/x-ndjson')) {
-    throw new Error(SIGN_IN_AGAIN_MESSAGE);
+    throw new NothingImportedError(SIGN_IN_AGAIN_MESSAGE);
   }
 
   let result: TResult | null = null;
   let failure: string | null = null;
+  let saving = false;
 
   await readNdjson<{ type: string; message?: string } & ImportProgressUpdate>(res.body, (event) => {
     if (event.type === 'progress') {
+      saving ||= event.stage === 'commit';
       onProgress({ stage: event.stage, done: event.done, total: event.total });
     } else if (event.type === 'error') {
       failure = event.message ?? 'The import failed. Try again.';
@@ -79,7 +89,8 @@ async function postImport<TResult>(
     }
   });
 
-  if (failure) throw new Error(failure);
+  // The server reports its own failure. Before the save stage, nothing is saved.
+  if (failure) throw saving ? new Error(failure) : new NothingImportedError(failure);
   if (!result) throw new Error('The import ended before it finished. Try again.');
   return result;
 }
@@ -105,6 +116,7 @@ export function commitCollectionImport(
   onProgress: (progress: ImportProgressUpdate) => void,
   signal?: AbortSignal,
   format?: ImportFormat,
+  corrections?: ImportCorrection[],
 ): Promise<ImportSummaryResult> {
   return postImport(
     apiRoutes.collectionImport,
@@ -112,10 +124,13 @@ export function commitCollectionImport(
     onProgress,
     (event) => {
       const { fatal, summary } = event as ImportCommitEvent & { type: 'result' };
-      if (fatal || !summary) throw new Error(fatal ?? 'The import failed. Try again.');
+      if (fatal || !summary) {
+        throw new NothingImportedError(fatal ?? 'The import failed. Try again.');
+      }
       return summary;
     },
     signal,
     format,
+    corrections,
   );
 }

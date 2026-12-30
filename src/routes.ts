@@ -10,6 +10,7 @@ export const routes = {
   logout: '/logout',
   collection: '/collection',
   collectionActivity: '/collection/activity',
+  collectionImport: '/collection/import',
   analytics: '/analytics',
   wishlist: '/wishlist',
   /** Sentry tunnel (see next.config.ts). */

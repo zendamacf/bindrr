@@ -50,7 +50,7 @@ export function AppHeader({ user }: AppHeaderProps) {
       <Group gap={isMobile ? 'xs' : 'md'} wrap="nowrap" className={classes.actions}>
         <CurrencySelect />
         <ThemeToggle />
-        <AccountMenu user={user} isMobile={isMobile} />
+        <AccountMenu user={user} />
       </Group>
     </Box>
   );

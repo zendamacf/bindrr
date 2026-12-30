@@ -87,6 +87,19 @@ describe('buildImportPlan', () => {
     expect(plan.errors.map((e) => e.line)).toEqual([2, 3]);
   });
 
+  it('reports each line of a card that could not be saved', async () => {
+    const plan = await buildImportPlan(
+      `${HEADER}lea,232,1,nonfoil\nlea,232,2,nonfoil`,
+      1,
+      planDeps(),
+    );
+
+    const summary = await commitImportPlan(plan, 1, undefined, vi.fn().mockRejectedValue('db'));
+
+    expect(summary.errors.map((e) => e.line)).toEqual([2, 3]);
+    expect(summary.failed).toBe(1);
+  });
+
   it('reports progress', async () => {
     const progress = vi.fn();
     await buildImportPlan(`${HEADER}lea,232,1,nonfoil`, 1, planDeps(), progress);

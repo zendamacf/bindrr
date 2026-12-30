@@ -1,5 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
-import { previewCollectionImport, readNdjson, SIGN_IN_AGAIN_MESSAGE } from './client';
+import {
+  commitCollectionImport,
+  NothingImportedError,
+  previewCollectionImport,
+  readNdjson,
+  SIGN_IN_AGAIN_MESSAGE,
+} from './client';
 
 const apiFetch = vi.fn();
 vi.mock('@/lib/api/fetch', () => ({ apiFetch: (...args: unknown[]) => apiFetch(...args) }));
@@ -78,5 +84,38 @@ describe('previewCollectionImport', () => {
     await expect(previewCollectionImport('csv', vi.fn())).rejects.toThrow(
       'The import failed. Try again.',
     );
+  });
+});
+
+describe('commitCollectionImport failures', () => {
+  const stream = (lines: unknown[]) =>
+    new Response(lines.map((line) => `${JSON.stringify(line)}\n`).join(''), {
+      headers: { 'content-type': 'application/x-ndjson' },
+    });
+  const failure = () => commitCollectionImport('csv', vi.fn()).catch((error: unknown) => error);
+  const progress = (stage: string) => ({ type: 'progress', stage, done: 1, total: 2 });
+  const error = { type: 'error', message: 'The import failed. Try again.' };
+
+  it.each([
+    ['a refused request', () => Response.json({ error: 'Too large' }, { status: 413 })],
+    ['a failure before the save', () => stream([progress('lookup'), error])],
+    [
+      'a file that cannot be read',
+      () => stream([{ type: 'result', fatal: 'Empty', summary: null }]),
+    ],
+  ])('says that nothing was imported after %s', async (_name, response) => {
+    apiFetch.mockResolvedValue(response());
+    expect(await failure()).toBeInstanceOf(NothingImportedError);
+  });
+
+  it.each([
+    ['a failure during the save', () => stream([progress('commit'), error])],
+    ['a stream that ends early', () => stream([progress('lookup')])],
+    ['a gateway error', () => Response.json({}, { status: 502 })],
+  ])('does not say so after %s', async (_name, response) => {
+    apiFetch.mockResolvedValue(response());
+    const result = await failure();
+    expect(result).toBeInstanceOf(Error);
+    expect(result).not.toBeInstanceOf(NothingImportedError);
   });
 });

@@ -293,7 +293,9 @@ export async function resolveImportRows(
         error: `Set ${printing.setCode}, number ${printing.collectorNumber} is ${printing.name}, not ${row.name}.`,
       };
     }
-    if (!finishIsAvailable(printing, row.finish)) {
+    // The card search offers the finishes that Scryfall lists. A stored printing only
+    // knows the finishes that have a price, so it must not refuse the user's choice.
+    if (!row.corrected && !finishIsAvailable(printing, row.finish)) {
       return { row, error: `${printing.name} is not available in this finish.` };
     }
     return { row, printing };

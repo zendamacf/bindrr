@@ -68,10 +68,9 @@ export async function commitImportPlan(
         '[import] could not save entry',
       );
       summary.failed++;
-      summary.errors.push({
-        line: entry.lines[0],
-        reason: `Could not save ${entry.printing.name}. Try again.`,
-      });
+      for (const line of entry.lines) {
+        summary.errors.push({ line, reason: `Could not save ${entry.printing.name}. Try again.` });
+      }
     }
     onProgress?.({ stage: 'commit', done: index + 1, total });
   }
