@@ -1,5 +1,19 @@
 # bindrr
 
+## 3.5.0
+
+### Minor Changes
+
+- 34db6ee: Added CSV export for the collection and the wishlist.
+
+### Patch Changes
+
+- 0075b69: Updated @tanstack/react-query, drizzle-orm, jose, pino, postgres, @biomejs/biome, @playwright/test, @types/node, @vitest/coverage-v8, pino-pretty, postcss, vite, vitest (version-update:semver-major).
+- 49187a1: Updated glob from 14.0.4 to 14.0.7 (version-update:semver-patch).
+- a10ff3e: Updated @mantine/charts, @mantine/core, @mantine/hooks, @mantine/notifications (version-update:semver-minor).
+- 78c9936: Updated minimatch from 11.0.5 to 11.0.10 (version-update:semver-patch).
+- 48c243e: Updated react, react-dom (version-update:semver-patch).
+
 ## 3.4.0
 
 ### Minor Changes
